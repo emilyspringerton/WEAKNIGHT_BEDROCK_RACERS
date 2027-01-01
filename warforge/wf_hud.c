@@ -208,7 +208,7 @@ static void hints(const WfView *v, uint32_t now) {
         }
     } else if (sp_since(now, v->alive_ms) < 600000 && v->cam_dist < 60.0f) {
         static const char *const how[4] = { "W S DRIVE  A D STEER  F CHANGE SEAT  E GET OUT", "W S DRIVE  A D TURN  LEFT FIRE  RIGHT ZOOM  F SEAT  E OUT",
-            "W S THROTTLE  MOUSE FLY  LEFT GUNS  RIGHT BOMBS  E BAIL OUT", "SPACE UP  C DOWN  W A S D FLY  MOUSE TURN  LEFT ROCKETS  F SEAT  E GET OUT" };
+            "W S THROTTLE  MOUSE FLY  LEFT GUNS  RIGHT BOMBS  E BAIL OUT", "SPACE UP  C DOWN  W A S D FLY  LEFT ROCKETS  F SEAT  E OUT" };
         sp_label_c(me->seat ? "MOUSE AIM  LEFT FIRE  RIGHT ZOOM  F CHANGE SEAT  E GET OUT" : how[v->see.car[me->ride].last.kind], 640, 30, 1.5f, fade(DIM, 0.85f));
         if (v->see.car[me->ride].last.kind == WF_PLANE && v->see.car[me->ride].last.landed) sp_label_c(sqrtf(me->vel[0] * me->vel[0] + me->vel[2] * me->vel[2]) * 100.0f > (float)wf_plane_lift_cms() ? "LOOK UP TO LIFT OFF" : "HOLD W AND RUN DOWN THE STRIP", 640, 300, 2.2f, GOLD);
     }
