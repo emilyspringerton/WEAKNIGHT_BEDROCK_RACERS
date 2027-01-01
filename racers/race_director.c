@@ -101,7 +101,7 @@ static void drive(RaceDirector *d, Racer *r) {
     in.handbrake = (c->buttons & RACE_BTN_HANDBRAKE) != 0;
     in.shift_up = (c->buttons & RACE_BTN_GEAR_UP) != 0;
     in.shift_down = (c->buttons & RACE_BTN_GEAR_DOWN) != 0;
-    in.clutch = (float)((c->buttons & RACE_BTN_CLUTCH_MASK) >> RACE_BTN_CLUTCH_SHIFT) / 15.0f;
+    in.clutch = c->aim_y > 0.0f ? c->aim_y : 0.0f;
     if (in.shift_up || in.shift_down) b->manual = 1;                                  /* touch the box and it is yours */
     if (in.clutch > 0.05f) b->clutch_manual = b->manual = 1;                          /* and the clutch: now it can stall */
     rally_car_tick(b, &in, race_track_surface_at(&d->track, b->body.x, b->body.z), &d->world);

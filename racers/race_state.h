@@ -4,7 +4,7 @@
 #define RACERS_RACE_STATE_H
 #include <stdint.h>
 
-#define RACE_VERSION 1
+#define RACE_VERSION 2
 #define RACE_MAX_CARS 8
 
 enum { RACE_PHASE_LOBBY, RACE_PHASE_GRID, RACE_PHASE_COUNTDOWN, RACE_PHASE_RACING, RACE_PHASE_RESULTS };
@@ -14,9 +14,7 @@ enum {
     RACE_CARF_BRAKING = 1, RACE_CARF_WHEELSPIN = 2, RACE_CARF_MANUAL = 4, RACE_CARF_RECOVER = 8,
     RACE_CARF_HELD = 16, RACE_CARF_CLUTCH = 32, RACE_CARF_STALLED = 64, RACE_CARF_CRANKING = 128
 };
-enum { RACE_BTN_HANDBRAKE = 1, RACE_BTN_GEAR_UP = 2, RACE_BTN_GEAR_DOWN = 4, RACE_BTN_RESET = 8 };
-#define RACE_BTN_CLUTCH_SHIFT 4          /* the pedal, 0..15, in bits 4-7 */
-#define RACE_BTN_CLUTCH_MASK (15u << RACE_BTN_CLUTCH_SHIFT)
+enum { RACE_BTN_HANDBRAKE = 1, RACE_BTN_GEAR_UP = 2, RACE_BTN_GEAR_DOWN = 4, RACE_BTN_RESET = 8 };      /* the clutch is SpCmd.aim_y, 0..1 */
 #define RACE_NEUTRAL 255                 /* gear on the wire */
 
 #pragma pack(push, 1)

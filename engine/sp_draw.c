@@ -9,6 +9,9 @@
 
 static void color(SpColor c) { glColor4f(c.r, c.g, c.b, c.a); }
 
+static SpCamera g_cam;
+static float g_right[3], g_up[3], g_fwd[3], g_aspect = 1.0f;
+
 static void perspective(float fov, float aspect, float zn, float zf) {
     float f = 1.0f / tanf(fov * 0.00872664626f);
     float m[16] = { f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (zf + zn) / (zn - zf), -1, 0, 0, 2 * zf * zn / (zn - zf), 0 };
@@ -24,6 +27,7 @@ static void look_at(const float e[3], const float a[3]) {
     if (n < 1e-5f) { s[0] = 1.0f; s[2] = 0.0f; n = 1.0f; }
     s[0] /= n; s[2] /= n;
     float u[3] = { s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0] };
+    memcpy(g_right, s, sizeof g_right); memcpy(g_up, u, sizeof g_up); memcpy(g_fwd, f, sizeof g_fwd);
     float m[16] = { s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, 0, 0, 0, 1 };
     glLoadMatrixf(m);
     glTranslatef(-e[0], -e[1], -e[2]);
@@ -37,6 +41,8 @@ static void gradient(float y0, float y1, SpColor lo, SpColor hi) {
 
 void sp_draw_begin(const SpCamera *cam, int w, int h) {
     if (h < 1) h = 1;
+    g_cam = *cam;
+    g_aspect = (float)w / (float)h;
     glViewport(0, 0, w, h);
     glClearColor(cam->sky_low.r, cam->sky_low.g, cam->sky_low.b, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -50,7 +56,7 @@ void sp_draw_begin(const SpCamera *cam, int w, int h) {
     float hy = -(dy / (flat > 0.01f ? flat : 0.01f)) / tanf(cam->fov_deg * 0.00872664626f);
     gradient(hy, hy + 1.6f, cam->sky_low, cam->sky_top);
     if (hy + 1.6f < 1.0f) gradient(hy + 1.6f, 1.0f, cam->sky_top, cam->sky_top);
-    glMatrixMode(GL_PROJECTION); glLoadIdentity(); perspective(cam->fov_deg, (float)w / (float)h, 1.0f, 6000.0f);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity(); perspective(cam->fov_deg, (float)w / (float)h, cam->near_plane, cam->far_plane);
     glMatrixMode(GL_MODELVIEW); look_at(cam->eye, cam->aim);
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE);
     float fog[4] = { cam->sky_low.r, cam->sky_low.g, cam->sky_low.b, 1.0f };
@@ -102,6 +108,42 @@ void sp_glow3(const float v[12], SpColor c) {
 void sp_decal(int layer) {
     if (layer > 0) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.0f * (float)layer, -4.0f * (float)layer); }
     else glDisable(GL_POLYGON_OFFSET_FILL);
+}
+void sp_line3(const float a[3], const float b[3], float width, SpColor c) {
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE); glDepthMask(GL_FALSE);
+    glLineWidth(width);
+    color(c);
+    glBegin(GL_LINES); glVertex3fv(a); glVertex3fv(b); glEnd();
+    glLineWidth(1.0f);
+    glDepthMask(GL_TRUE); glDisable(GL_BLEND);
+}
+void sp_puff(float x, float y, float z, float size, SpColor c, int glow) {
+    static const float k[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, glow ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
+    color(c);
+    glBegin(GL_QUADS);
+    for (int i = 0; i < 4; i++) {
+        float r = k[i][0] * size * 0.5f, u = k[i][1] * size * 0.5f;
+        glVertex3f(x + g_right[0] * r + g_up[0] * u, y + g_right[1] * r + g_up[1] * u, z + g_right[2] * r + g_up[2] * u);
+    }
+    glEnd();
+    glDepthMask(GL_TRUE); glDisable(GL_BLEND);
+}
+void sp_overlay3(float fov) {
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_FOG);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity(); perspective(fov, g_aspect, 0.05f, 50.0f);
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+}
+int sp_project(float x, float y, float z, float *hx, float *hy) {
+    float d[3] = { x - g_cam.eye[0], y - g_cam.eye[1], z - g_cam.eye[2] };
+    float depth = d[0] * g_fwd[0] + d[1] * g_fwd[1] + d[2] * g_fwd[2];
+    if (depth < 0.1f) return 0;
+    float r = d[0] * g_right[0] + d[1] * g_right[1] + d[2] * g_right[2], u = d[0] * g_up[0] + d[1] * g_up[1] + d[2] * g_up[2];
+    float k = (g_aspect < 640.0f / 360.0f ? 640.0f / g_aspect : 360.0f) / (tanf(g_cam.fov_deg * 0.00872664626f) * depth);
+    *hx = 640.0f + r * k;
+    *hy = 360.0f + u * k;
+    return 1;
 }
 void sp_ground(const SpTerrain *t, float step, SpGroundColor fn, void *user) {
     if (!t->heights || step <= 0.0f) return;

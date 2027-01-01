@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# The war with no window and no main: the rules (generated from PARENA), the field, the simulation, the packets, the bots.
+cc_library(
+    name = "war",
+    srcs = ["wf_bot.c", "wf_map.c", "wf_sim.c", "wf_vehicles.c", "wf_wire.c", "rules/wf_rules.c"],
+    hdrs = ["wf_bot.h", "wf_map.h", "wf_sim.h", "wf_wire.h", "rules/parena_runtime.h", "rules/rules.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//engine:core"],
+)
+
+cc_binary(
+    name = "warforge",
+    srcs = ["warforge.c", "wf_hud.c", "wf_paint.c", "wf_sound.h", "wf_view.c", "wf_view.h", "main.c"],
+    deps = [":war", "//engine:client"],
+)
+
+cc_binary(
+    name = "warforge_server",
+    srcs = ["warforge.c", "main.c"],
+    local_defines = ["SP_HEADLESS"],
+    deps = [":war", "//engine:headless"],
+)

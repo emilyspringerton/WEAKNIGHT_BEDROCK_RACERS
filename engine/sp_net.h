@@ -16,7 +16,7 @@ enum { SP_CONNECT = 1, SP_WELCOME, SP_REJECT, SP_CMD, SP_STATE, SP_BYE };
 
 #pragma pack(push, 1)
 typedef struct { uint8_t magic[2]; uint8_t type; uint8_t player; uint32_t token; uint32_t seq; } SpHdr;
-typedef struct { SpHdr h; float fwd, str; uint32_t buttons; } SpCmdPacket;
+typedef struct { SpHdr h; float fwd, str, aim_x, aim_y; uint32_t buttons; } SpCmdPacket;
 typedef struct { SpHdr h; char why[48]; } SpRejectPacket;
 #pragma pack(pop)
 
@@ -41,7 +41,7 @@ uint32_t sp_random(void);                                              /* from t
 uint32_t sp_protocol(const SpGame *g);                                 /* name + version + this wire */
 void sp_hdr(SpHdr *h, int type, int player, uint32_t token, uint32_t seq);
 int sp_hdr_ok(const void *buf, int len);
-SpCmd sp_cmd_clean(float fwd, float str, uint32_t buttons);
+SpCmd sp_cmd_clean(SpCmd c);
 
 typedef enum { SP_LINK_OFF, SP_LINK_CONNECTING, SP_LINK_UP, SP_LINK_REFUSED, SP_LINK_LOST } SpLinkState;
 typedef struct {
@@ -50,7 +50,7 @@ typedef struct {
     SpAddr server;
     SpLinkState state;
     int player;
-    uint32_t token, nonce, seq, last_tick, last_rx, last_try;
+    uint32_t token, nonce, seq, last_tick, last_rx, last_try, up_ms;
     int began, got_state;
     char why[48];
 } SpLink;

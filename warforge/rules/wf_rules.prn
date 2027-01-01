@@ -1,0 +1,174 @@
+;; warforge/rules/wf_rules.prn -- WARFORGE's decisions as a PARENA mod: what every weapon and vehicle does, how ground
+;; is taken, how a round is won, and how good the bots are.
+;;
+;; Founder real-time, 2027-01-01: "make a second game battleforge 40 vs 40 big map PVP tanks and planes and helicopters like
+;; like battlefield 1942"; and, the same day: "battlefore is already a thing i guess we call it WARFORGE".
+;;
+;; I32 only. Distances in metres or centimetres (-cm), times in ms, speeds in cm/s, angles in milliradians or degrees,
+;; fractions in permille. The C integrates; it decides nothing. `make rules` regenerates wf_rules.c and rules.h.
+;;
+;; Weapons: 0 rifle 1 carbine 2 smg 3 sniper 4 grenade 5 rocket 6 wrench 7 cannon 8 machine gun 9 wing guns 10 bomb
+;;          11 rocket pod 12 (a collision, or the ground) 13 (left the field)
+;; Vehicles: 0 jeep 1 tank 2 plane 3 helicopter.   Kits: 0 rifleman 1 rocketeer 2 engineer 3 scout.   Teams: 0 west 1 east
+(module warforge/wf-rules)
+(export wf-pick4 wf-pick12
+        wf-team-size wf-tick-ms wf-start-tickets wf-results-ms wf-respawn-ms wf-spawn-shield-ms wf-team-for
+        wf-flag-count wf-flag-x wf-flag-z wf-flag-radius wf-base-x wf-base-z wf-capture-permille-per-s wf-bleed-ms
+        wf-death-cost wf-score-kill wf-score-wreck wf-score-capture wf-score-repair-per
+        wf-kit-weapon wf-soldier-hp wf-regen-wait-ms wf-regen-per-s wf-walk-cms wf-sprint-cms wf-jump-cms wf-wade-permille
+        wf-weapon-blast wf-weapon-auto wf-weapon-damage wf-weapon-vs-vehicle wf-weapon-interval-ms wf-weapon-mag
+        wf-weapon-mags wf-weapon-reload-ms wf-weapon-speed-cms wf-weapon-drop-permille wf-weapon-blast-cm
+        wf-weapon-spread-mrad wf-weapon-range wf-spread-permille wf-falloff-permille wf-head-permille wf-armour-permille
+        wf-blast-permille wf-resupply-radius wf-resupply-ms
+        wf-vehicle-hp wf-vehicle-seats wf-vehicle-respawn-ms wf-vehicle-abandon-ms wf-vehicle-speed-cms
+        wf-vehicle-accel-cmss wf-vehicle-turn-degs wf-vehicle-weapon wf-vehicle-burn-permille wf-vehicle-burn-per-s
+        wf-turret-degs wf-wrench-per-s wf-roadkill-cms wf-roadkill-damage wf-pad-kind wf-field-half wf-sky
+        wf-outside-ms wf-outside-per-s
+        wf-plane-stall-cms wf-plane-lift-cms wf-plane-climb-degs wf-plane-crash-cms wf-heli-climb-cms wf-heli-strafe-cms
+        wf-heli-crash-cms
+        wf-bot-role wf-bot-kit wf-bot-reaction-ms wf-bot-error-mrad wf-bot-range wf-bot-burst-ms wf-bot-rest-ms
+        wf-menu-bots-default wf-menu-port)
+
+;; a table, read across
+(defn wf-pick4 [(i : I32) (a : I32) (b : I32) (c : I32) (d : I32)] : I32
+  (if (= i 0) a (if (= i 1) b (if (= i 2) c d))))
+(defn wf-pick12 [(i : I32) (a : I32) (b : I32) (c : I32) (d : I32) (e : I32) (f : I32) (g : I32) (h : I32) (j : I32) (k : I32)
+                 (l : I32) (m : I32)] : I32
+  (if (< i 4) (wf-pick4 i a b c d) (if (< i 8) (wf-pick4 (- i 4) e f g h) (wf-pick4 (- i 8) j k l m))))
+
+;; ---- the round ----
+(defn wf-team-size [] : I32 40)
+(defn wf-tick-ms [] : I32 16)
+(defn wf-start-tickets [] : I32 350)
+(defn wf-results-ms [] : I32 15000)
+(defn wf-respawn-ms [] : I32 6000)
+(defn wf-spawn-shield-ms [] : I32 2000)
+;; the newcomer joins the smaller side; level, the side that is losing
+(defn wf-team-for [(west : I32) (east : I32) (west_tickets : I32) (east_tickets : I32)] : I32
+  (if (< west east) 0 (if (< east west) 1 (if (<= west_tickets east_tickets) 0 1))))
+
+;; ---- the ground: five flags and two home bases, the same seen from either side (turn the map half round) ----
+(defn wf-flag-count [] : I32 5)
+(defn wf-flag-x [(f : I32)] : I32 (if (= f 4) 520 (wf-pick4 f -520 -330 0 330)))
+(defn wf-flag-z [(f : I32)] : I32 (if (= f 4) 300 (wf-pick4 f -300 370 0 -370)))
+(defn wf-flag-radius [] : I32 26)
+(defn wf-base-x [(team : I32)] : I32 (if (= team 0) -960 960))
+(defn wf-base-z [(team : I32)] : I32 0)
+;; how fast a flag moves (permille of the whole way, a second) for the side with more men on it: one man takes 20 s to
+;; raise a neutral flag, four or more take 7
+(defn wf-capture-permille-per-s [(mine : I32) (theirs : I32)] : I32
+  (if (<= mine theirs) 0 (if (>= (- mine theirs) 4) 150 (+ 50 (* 33 (- (- mine theirs) 1))))))
+;; holding more flags than they do bleeds them one ticket every so often (0 = no bleed)
+(defn wf-bleed-ms [(mine : I32) (theirs : I32)] : I32
+  (if (<= mine theirs) 0 (if (>= (- mine theirs) 4) 900 (if (>= (- mine theirs) 2) 1800 3200))))
+(defn wf-death-cost [] : I32 1)
+(defn wf-score-kill [] : I32 10)
+(defn wf-score-wreck [(kind : I32)] : I32 (wf-pick4 kind 10 25 25 25))
+(defn wf-score-capture [] : I32 20)
+;; one point for this much repaired
+(defn wf-score-repair-per [] : I32 50)
+
+;; ---- the soldier ----
+(defn wf-kit-weapon [(kit : I32) (slot : I32)] : I32 (if (= slot 0) (wf-pick4 kit 0 2 1 3) (wf-pick4 kit 4 5 6 4)))
+(defn wf-soldier-hp [] : I32 100)
+(defn wf-regen-wait-ms [] : I32 8000)
+(defn wf-regen-per-s [] : I32 8)
+(defn wf-walk-cms [] : I32 480)
+(defn wf-sprint-cms [] : I32 760)
+(defn wf-jump-cms [] : I32 520)
+(defn wf-wade-permille [] : I32 550)
+
+;; ---- the weapons ----                             rifle carb smg snip  gren rckt wrnch cann   mg  wing bomb  pod
+(defn wf-weapon-blast [(w : I32)] : I32 (wf-pick12 w    0    0    0    0    1    1    0    1    0    0    1    1))
+(defn wf-weapon-auto [(w : I32)] : I32 (wf-pick12 w     1    1    1    0    0    0    1    0    1    1    1    1))
+(defn wf-weapon-damage [(w : I32)] : I32 (wf-pick12 w  26   22   17   85  130  150    0  210   24   35  420  115))
+;; out of the hulls below
+(defn wf-weapon-vs-vehicle [(w : I32) (kind : I32)] : I32
+  (if (= kind 0) (wf-pick12 w                           7    6    5   30  150  500    0  600   14   22  800  220)
+    (if (= kind 1) (wf-pick12 w                         0    0    0    0   90  400    0  340    0    6  700  120)
+      (if (= kind 2) (wf-pick12 w                       6    5    4   25   80  500    0  500   16   24  500  200)
+        (wf-pick12 w                                    4    3    3   18   80  450    0  450   12   18  500  200)))))
+(defn wf-weapon-interval-ms [(w : I32)] : I32 (wf-pick12 w 100 120 76 1300 900  500  100  500   90   60  350  250))
+(defn wf-weapon-mag [(w : I32)] : I32 (wf-pick12 w     30   25   35    5    1    1  100    1   80  160    2    8))
+;; spare magazines a soldier carries; a vehicle never runs out
+(defn wf-weapon-mags [(w : I32)] : I32 (wf-pick12 w     5    6    5    5    3    4    0    0    0    0    0    0))
+(defn wf-weapon-reload-ms [(w : I32)] : I32 (wf-pick12 w 2200 2000 1900 2800 1100 2900 100 3200 3200 3500 11000 7000))
+(defn wf-weapon-speed-cms [(w : I32)] : I32 (wf-pick12 w 0   0    0    0 1900 9500    0 18000   0    0    0 11000))
+(defn wf-weapon-drop-permille [(w : I32)] : I32 (wf-pick12 w 0 0  0    0 1000  250    0  500    0    0 1000  200))
+(defn wf-weapon-blast-cm [(w : I32)] : I32 (wf-pick12 w 0    0    0    0  700  420    0  560    0    0 1400  480))
+(defn wf-weapon-spread-mrad [(w : I32)] : I32 (wf-pick12 w 11 9  20   45    0    6    0    0   11    8    0   12))
+(defn wf-weapon-range [(w : I32)] : I32 (wf-pick12 w  300  260  150  900   30  400    3  600  450  650    0  500))
+;; sights halve the spread (a scope all but removes it), moving doubles it
+(defn wf-spread-permille [(w : I32) (sights : I32) (moving : I32)] : I32
+  (/ (* (if (= sights 1) (if (= w 3) 20 450) 1000) (if (= moving 1) 1900 1000)) 1000))
+;; a bullet keeps its punch to half its range and 55% of it at the end
+(defn wf-falloff-permille [(w : I32) (metres : I32)] : I32
+  (if (<= (* metres 2) (wf-weapon-range w)) 1000
+    (- 1000 (/ (* 450 (- (* metres 2) (wf-weapon-range w))) (wf-weapon-range w)))))
+(defn wf-head-permille [] : I32 2000)
+;; where a tank is hit, by the angle off its nose: thick in front, thin behind
+(defn wf-armour-permille [(kind : I32) (off_nose_deg : I32)] : I32
+  (if (= kind 1) (if (< off_nose_deg 50) 750 (if (< off_nose_deg 130) 1000 1500)) 1000))
+;; all of it within a quarter of the radius, falling to nothing at the edge
+(defn wf-blast-permille [(cm : I32) (radius_cm : I32)] : I32
+  (if (>= cm radius_cm) 0 (if (<= (* cm 4) radius_cm) 1000 (/ (* 1333 (- radius_cm cm)) radius_cm))))
+;; standing by a flag your side owns, or at home, hands you a magazine now and then
+(defn wf-resupply-radius [] : I32 18)
+(defn wf-resupply-ms [] : I32 2500)
+
+;; ---- the vehicles ----                                             jeep  tank plane heli
+(defn wf-vehicle-hp [(kind : I32)] : I32 (wf-pick4 kind                350  1000   380   520))
+(defn wf-vehicle-seats [(kind : I32)] : I32 (wf-pick4 kind               2     2     1     2))
+(defn wf-vehicle-respawn-ms [(kind : I32)] : I32 (wf-pick4 kind      15000 30000 28000 35000))
+(defn wf-vehicle-abandon-ms [] : I32 45000)
+(defn wf-vehicle-speed-cms [(kind : I32)] : I32 (wf-pick4 kind        2500  1300  9000  4200))
+(defn wf-vehicle-accel-cmss [(kind : I32)] : I32 (wf-pick4 kind        850   520  1500  1300))
+(defn wf-vehicle-turn-degs [(kind : I32)] : I32 (wf-pick4 kind          95    52    62   100))
+;; what a seat fires (-1 = nothing); alt is the second trigger
+(defn wf-vehicle-weapon [(kind : I32) (seat : I32) (alt : I32)] : I32
+  (if (= kind 0) (if (= seat 1) (if (= alt 0) 8 -1) -1)
+    (if (= kind 1) (if (= alt 1) -1 (if (= seat 0) 7 8))
+      (if (= kind 2) (if (= alt 0) 9 10)
+        (if (= alt 1) -1 (if (= seat 0) 11 8))))))
+;; below this it is on fire, and burns until somebody mends it
+(defn wf-vehicle-burn-permille [] : I32 180)
+(defn wf-vehicle-burn-per-s [(kind : I32)] : I32 (wf-pick4 kind         18    22    14    18))
+(defn wf-turret-degs [] : I32 75)
+(defn wf-wrench-per-s [] : I32 75)
+(defn wf-roadkill-cms [] : I32 600)
+(defn wf-roadkill-damage [(cms : I32)] : I32 (/ cms 6))
+;; what stands on a home base's pads, and (from 12 on) what each flag gives the side that holds it
+(defn wf-pad-kind [(pad : I32)] : I32
+  (if (< pad 12) (wf-pick12 pad 1 1 1 1 0 0 0 2 2 2 3 3) (if (= (- pad 12) 2) 1 0)))
+
+;; ---- the edge of the world ----
+(defn wf-field-half [] : I32 1160)
+(defn wf-sky [] : I32 420)
+(defn wf-outside-ms [] : I32 6000)
+(defn wf-outside-per-s [] : I32 90)
+
+;; ---- flying ----
+(defn wf-plane-stall-cms [] : I32 2700)
+(defn wf-plane-lift-cms [] : I32 3300)
+(defn wf-plane-climb-degs [] : I32 58)
+;; a touch-down harder than this is a crash
+(defn wf-plane-crash-cms [] : I32 700)
+(defn wf-heli-climb-cms [] : I32 1200)
+(defn wf-heli-strafe-cms [] : I32 1900)
+(defn wf-heli-crash-cms [] : I32 900)
+
+;; ---- the bots ----
+;; what a bot would rather be: 0 foot, 1 driver, 2 pilot, 3 helicopter pilot
+(defn wf-bot-role [(seat : I32)] : I32
+  (if (= (mod seat 13) 3) 2 (if (= (mod seat 13) 7) 3 (if (or (= (mod seat 13) 1) (or (= (mod seat 13) 5) (= (mod seat 13) 10))) 1 0))))
+(defn wf-bot-kit [(seat : I32)] : I32
+  (if (= (mod seat 9) 4) 3 (if (or (= (mod seat 9) 2) (= (mod seat 9) 6)) 1 (if (or (= (mod seat 9) 1) (= (mod seat 9) 8)) 2 0))))
+;; from sharp to green, by seat
+(defn wf-bot-reaction-ms [(seat : I32)] : I32 (+ 280 (* 75 (mod seat 7))))
+(defn wf-bot-error-mrad [(seat : I32) (metres : I32)] : I32 (+ (+ 14 (* 4 (mod seat 7))) (/ metres 12)))
+(defn wf-bot-range [(w : I32)] : I32 (wf-pick12 w 130 120 70 260 26 150 3 330 220 420 0 300))
+(defn wf-bot-burst-ms [(w : I32)] : I32 (if (= (wf-weapon-auto w) 1) 420 60))
+(defn wf-bot-rest-ms [(w : I32)] : I32 (if (= (wf-weapon-auto w) 1) 330 200))
+
+(defn wf-menu-bots-default [] : I32 79)
+(defn wf-menu-port [] : I32 6978)

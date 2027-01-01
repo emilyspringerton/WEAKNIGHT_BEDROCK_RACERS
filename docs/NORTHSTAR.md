@@ -15,6 +15,15 @@ How the engine grows: a thing moves from a game into `engine/` when a second gam
 The next game on it decides what moves next.
 
 
+## SECOND GAME (2027-01-01): Warforge
+
+Founder: "make a second game battleforge 40 vs 40 big map PVP tanks and planes and helicopters like like battlefield 1942 we can
+keep it in the same repo while we work", then "battlefore is already a thing i guess we call it WARFORGE".
+
+`warforge/` on the same `engine/`. What it was for, besides being a game: it asked the engine for things the racer never did
+(aim, a mouse, eighty seats, more world than fits in a packet), and those moved in with tests. What it asks for next, in order:
+prediction for your own soldier, hiding enemies a client cannot see, then lag compensation.
+
 ## PIVOT (2026-08-28): racer-first, forked from the pre-EINHORN SHANKPIT construct
 
 Founder real-time, verbatim, in order (obs `2026-08-28T16-58-57Z`, Apple #16616):

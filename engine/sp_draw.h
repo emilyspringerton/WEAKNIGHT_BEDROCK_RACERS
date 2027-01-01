@@ -13,6 +13,7 @@ typedef struct SpCamera {
     float eye[3], aim[3], fov_deg;       /* vertical */
     SpColor sky_top, sky_low;            /* the horizon is also the fog */
     float fog_near, fog_far;
+    float near_plane, far_plane;
 } SpCamera;
 
 /* frame (the engine's client calls these) */
@@ -31,6 +32,11 @@ void sp_glow3(const float v[12], SpColor c);             /* added to what is beh
 void sp_decal(int layer);                                /* paint lying on a surface: 1, 2.. on top of each other; 0 = off */
 typedef SpColor (*SpGroundColor)(void *user, float x, float z, float height);
 void sp_ground(const SpTerrain *t, float step, SpGroundColor color, void *user);
+
+void sp_line3(const float a[3], const float b[3], float width, SpColor c);      /* glows */
+void sp_puff(float x, float y, float z, float size, SpColor c, int glow);        /* a square that faces the camera */
+void sp_overlay3(float fov_deg);                          /* from here on: in front of everything, x right, y up, -z ahead, from the eye */
+int sp_project(float x, float y, float z, float *hud_x, float *hud_y);           /* where the last camera saw it on the HUD; 0 = behind */
 
 /* things that do not move: record once, draw every frame */
 int sp_mesh_begin(void);

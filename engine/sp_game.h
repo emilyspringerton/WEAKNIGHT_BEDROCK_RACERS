@@ -18,12 +18,14 @@
 #include <stdint.h>
 #include "sp_args.h"
 
-#define SP_MAX_PLAYERS 64        /* ids are 1..max_players; 0 is nobody */
+#define SP_MAX_PLAYERS 96        /* ids are 1..max_players; 0 is nobody */
 #define SP_MAX_SNAPSHOT 1200     /* one unfragmented datagram */
 
-/* What a player asks for, whatever the device. The engine clamps the sticks to -1..1 and rejects NaN before a game sees it. */
+/* What a player asks for, whatever the device: two sticks and some buttons. The engine clamps the sticks to -1..1 and rejects
+ * NaN before a game sees it. What the second stick means is the game's: a pedal, or where you are looking. */
 typedef struct {
     float fwd, str;              /* + = forward, + = right */
+    float aim_x, aim_y;
     uint32_t buttons;            /* bits are the game's own */
 } SpCmd;
 
@@ -66,7 +68,7 @@ typedef struct {
     void (*menu)(void *view, const struct SpInput *in, uint32_t now_ms, SpLaunch *out);       /* no session: draw + decide */
     void (*session)(void *view, int on);                               /* a session began / ended */
     void (*snapshot)(void *view, int player, const uint8_t *buf, int len, uint32_t now_ms);
-    void (*input)(void *view, const struct SpInput *in, SpCmd *cmd);
+    void (*input)(void *view, const struct SpInput *in, SpCmd *cmd);   /* every frame; the latest cmd goes out each tick */
     void (*camera)(void *view, uint32_t now_ms, struct SpCamera *cam);
     void (*world)(void *view, uint32_t now_ms);                        /* 3D */
     void (*hud)(void *view, uint32_t now_ms);                          /* 2D, 1280 x 720, y up */
@@ -80,6 +82,7 @@ typedef struct {
     int max_players;
     int tick_ms;
     int snapshot_every;          /* ticks between snapshots */
+    int mouse_look;              /* hide the pointer and read the mouse as motion while playing */
     const SpSim *sim;
     const SpBot *bot;            /* may be NULL */
     const SpView *view;          /* NULL in a headless build */

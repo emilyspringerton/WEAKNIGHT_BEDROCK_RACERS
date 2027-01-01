@@ -1,17 +1,45 @@
-# WEAKNIGHT: BEDROCK RACERS
+# WEAKNIGHT: BEDROCK RACERS and WARFORGE
 
-Rally racing for up to eight, people or bots, on three tracks: cars with real gearboxes, a server that owns the race, and
-single player that is the same thing in one process. It is ShankPit's Bedrock Racers mode on its own, and the first game on
-the **ShankPit engine** (`engine/`).
+Two games on the **ShankPit engine** (`engine/`), in one repo while the engine is being worked out:
+
+- **Bedrock Racers** (`racers/`): rally racing for up to eight on three tracks, in cars with real gearboxes. ShankPit's Bedrock
+  Racers mode on its own.
+- **Warforge** (`warforge/`): 40 on 40, five flags, 2.4 km of hills and river, with infantry, jeeps, tanks, planes and
+  helicopters. In the spirit of Battlefield 1942.
+
+In both, a server owns the game, bots fill the empty seats, and single player is the same thing in one process.
 
 ```bash
 sudo apt install libsdl2-dev libgl1-mesa-dev
-make            # bin/racers (the game), bin/racers_server (no window, no SDL)
-make test       # car, race, network, engine, and the line between engine and game
+make            # bin/racers and bin/warforge, and a _server of each (no window, no SDL)
+make test       # cars, races, the war, network, engine, and the line between engine and game
+bin/warforge
 bin/racers
 ```
 
-On Windows, take the client zip from Releases and run `BedrockRacers.exe`.
+On Windows, take the client zip from Releases and run `Warforge.exe` or `BedrockRacers.exe`.
+
+## Warforge
+
+Hold flags. Every death costs your side a ticket, and the side with fewer flags bleeds more; at zero the round is lost. You
+deploy at your base or any flag you hold, as a rifleman, rocketeer, engineer (the wrench repairs) or scout.
+
+| | On foot | Jeep, tank | Plane | Helicopter |
+|---|---|---|---|---|
+| Move | W A S D, Shift sprint, Space jump | W S drive, A D steer | W S throttle | Space up, C down, W A S D lean |
+| Mouse | aim | the gun | where the nose goes | where the nose goes |
+| Left / right button | fire / zoom | fire / zoom | guns / bomb | rockets |
+| 1, 2, R | weapon, reload | | | |
+| E, F | get in | get out, change seat | bail out (there is a parachute) | get out, change seat |
+
+Tab shows the scores, M the big map. To take off: hold W down the strip, then look up.
+
+```bash
+bin/warforge_server serve --bots 79        # a server on UDP 6978
+bin/warforge join HOST
+```
+
+## Bedrock Racers
 
 | | Keyboard | Pad |
 |---|---|---|
@@ -33,18 +61,23 @@ bin/racers_server bots HOST --count 3                               # bots, from
 ## How it is put together
 
 - `engine/` runs a game and does not know which. Its contract is one header, `engine/sp_game.h`; see `engine/README.md`.
-- `racers/` is the game: car, race director, bots, view. It never touches SDL, GL or a socket.
-- `racers/rules/` is every decision (gear ratios, grip, lights, points, track shapes, engine notes), generated from
-  `PARENA/stdlib/shankpit/*.prn` by `make rules`. Change them there.
+- `racers/` and `warforge/` are the games: rules, world, bots, view. They never touch SDL, GL, a socket, or each other.
+- `racers/rules/` and `warforge/rules/` are every decision (grip, gears, damage, tickets, how good the bots are), generated from
+  PARENA by `make rules`. Change the `.prn`: `PARENA/stdlib/shankpit/` for the racers, `warforge/rules/wf_rules.prn` for the war.
 
 ## What is proven and what is not
 
-- `tests/race_test.c` holds the same bots in the same cars to ShankPit's own results, tick for tick: all three circuits,
-  elimination and time trial.
-- Run by machine: Linux client and server, the Windows client under Wine, keyboard through the menu, a race joined over UDP.
-- **Not yet:** driven by a person, tried with a physical pad, heard on real speakers, played over the internet. There is no
-  client-side prediction, so a distant server will feel late. There are no accounts; anyone who can reach a server can join.
-- The Bazel targets for `engine/`, `racers/` and `tests/` have not been built; `make` and CI are the builds that run.
+- `tests/race_test.c` holds the same bots in the same cars to ShankPit's own results, tick for tick.
+- `tests/warforge_test.c` drives a tank, a plane and a helicopter, takes a flag, ends a round, feeds the client 60,000 damaged
+  packets, and runs eighty bots for three minutes over real sockets, all under ASan and UBSan.
+- Run by machine: Linux clients and servers, the Windows clients under Wine, keyboard (and, in Warforge, mouse) from the menu
+  into the game, and joining a server over UDP.
+- **Not yet, for either game:** played by a person, tried with a physical pad, heard on real speakers, played over the internet,
+  or timed on a real graphics card. There is no client-side prediction or lag compensation, so a distant server will feel late.
+  There are no accounts; anyone who can reach a server can join.
+- **Warforge in particular:** eighty is tested with bots, not people. Bot pilots fly but rarely kill anything. Nothing stops you
+  sitting outside the enemy base, and the server tells every client where everyone is, so a modified client could cheat.
+- The Bazel targets for `engine/`, `racers/`, `warforge/` and `tests/` have not been built; `make` and CI are the builds that run.
 
 ## Older builds in this repo
 

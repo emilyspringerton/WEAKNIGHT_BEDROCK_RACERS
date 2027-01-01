@@ -47,6 +47,15 @@ static const SpBot BOT = { b_create, b_destroy, b_snapshot, b_think };
 static const SpGame TAG = { .name = "TAG", .version = 1, .default_port = 0, .max_players = 4, .tick_ms = 10, .snapshot_every = 2, .sim = &SIM, .bot = &BOT };
 static const SpGame TAG2 = { .name = "TAG", .version = 2, .default_port = 0, .max_players = 4, .tick_ms = 10, .snapshot_every = 2, .sim = &SIM, .bot = &BOT };
 
+/* and the plainest game there is, for filling every seat */
+static void *c_create(const SpArgs *a, uint32_t now) { (void)a; (void)now; return malloc(1); }
+static void c_any(void *s, int p) { (void)s; (void)p; }
+static void c_command(void *s, int p, const SpCmd *c) { (void)s; (void)p; (void)c; }
+static void c_tick(void *s, uint32_t now) { (void)s; (void)now; }
+static int c_snapshot(void *s, int p, uint8_t *out, int cap, uint32_t now) { (void)s; (void)p; (void)now; memset(out, 0, (size_t)cap); return cap; }
+static void c_bot_snapshot(void *b, int me, const uint8_t *buf, int len) { (void)b; (void)me; (void)buf; (void)len; }
+static void c_think(void *b, uint32_t now, SpCmd *c) { (void)b; (void)now; (void)c; }
+
 static SpServer S;
 static SpBots B, B2;
 static void run(int ms) { for (uint32_t t0 = sp_now_ms(); sp_since(sp_now_ms(), t0) < (uint32_t)ms;) { sp_server_pump(&S); sp_bots_pump(&B, sp_now_ms()); sp_bots_pump(&B2, sp_now_ms()); sp_sleep_us(1000); } }
@@ -57,8 +66,9 @@ int main(void) {
     sp_args_parse(&a, 6, argv);
     CHECK(sp_arg_int(&a, "tags", 0) == 5 && sp_arg_int(&a, "flag", 0) == 1 && sp_arg_int(&a, "port", 0) == 9 && sp_arg(&a, "nope", NULL) == NULL);
     CHECK(sp_since(5, 6) == 0 && sp_since(6, 5) == 1 && sp_since(3, 0xfffffffeu) == 5);
-    SpCmd c = sp_cmd_clean(NAN, -7.0f, 3);
-    CHECK(c.fwd == 0.0f && c.str == -1.0f && c.buttons == 3);
+    SpCmd c = { NAN, -7.0f, INFINITY, 0.5f, 3 };
+    c = sp_cmd_clean(c);
+    CHECK(c.fwd == 0.0f && c.str == -1.0f && c.aim_x == 0.0f && c.aim_y == 0.5f && c.buttons == 3);
 
     CHECK(sp_net_init());
     CHECK(sp_server_open(&S, &TAG, &a, "127.0.0.1", 0));
@@ -108,6 +118,17 @@ int main(void) {
     CHECK(l.state == SP_LINK_LOST);
     sp_link_close(&l);
     sp_bots_close(&B);
+    /* a full house walks in through the door in the same millisecond */
+    static const SpSim CROWD_SIM = { c_create, free, c_any, c_any, c_command, c_tick, c_snapshot };
+    static const SpBot CROWD_BOT = { b_create, b_destroy, c_bot_snapshot, c_think };
+    static const SpGame CROWD = { .name = "CROWD", .version = 1, .max_players = SP_MAX_PLAYERS, .tick_ms = 10, .snapshot_every = 2, .sim = &CROWD_SIM, .bot = &CROWD_BOT };
+    CHECK(sp_server_open(&S, &CROWD, &a, "127.0.0.1", 0));
+    CHECK(sp_bots_open(&B, &CROWD, "127.0.0.1", sp_sock_port(S.sock), SP_MAX_PLAYERS));
+    int t = 0;
+    while (sp_server_players(&S) < SP_MAX_PLAYERS && t < 3000) { run(20); t += 20; }
+    printf("crowd: %d seated after %d ms\n", sp_server_players(&S), t);
+    CHECK(sp_server_players(&S) == SP_MAX_PLAYERS);
+    sp_bots_close(&B); sp_server_close(&S);
     printf(fails ? "engine_test: %d FAILED\n" : "engine_test OK\n", fails);
     return fails != 0;
 }

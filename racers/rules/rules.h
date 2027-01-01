@@ -1,4 +1,4 @@
-/* rules.h -- every decision in Bedrock Racers, as PARENA compiled it. Written by scripts/gen_rules.sh: do not edit. */
+/* rules.h -- this game's decisions, as PARENA compiled them. Written by scripts/gen_rules.sh: do not edit. */
 #ifndef RACERS_RULES_H
 #define RACERS_RULES_H
 

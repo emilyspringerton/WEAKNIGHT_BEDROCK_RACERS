@@ -49,12 +49,11 @@ static int run_bots(const SpGame *g, const char *host, int port, int count) {
 int sp_main(const SpGame *g, int argc, char **argv) {
     static SpArgs args;
     if (!sp_net_init()) { fprintf(stderr, "%s: no network\n", g->name); return 1; }
-    signal(SIGINT, on_signal);
-    signal(SIGTERM, on_signal);
     const char *verb = argc > 1 && strncmp(argv[1], "--", 2) ? argv[1] : "";
     const char *host = argc > 2 && strncmp(argv[2], "--", 2) ? argv[2] : NULL;
     sp_args_parse(&args, argc - 1, argv + 1);
     int port = sp_arg_int(&args, "port", g->default_port);
+    if (!strcmp(verb, "serve") || !strcmp(verb, "bots")) { signal(SIGINT, on_signal); signal(SIGTERM, on_signal); }   /* a window has SDL for that */
     if (!strcmp(verb, "serve")) return serve(g, &args, port);
     if (!strcmp(verb, "bots") && host) return run_bots(g, host, port, sp_arg_int(&args, "count", 1));
 #ifndef SP_HEADLESS

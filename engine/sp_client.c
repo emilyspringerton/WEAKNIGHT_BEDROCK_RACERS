@@ -15,11 +15,12 @@ static struct {
     SDL_Window *win;
     SDL_GameController *pad;
     SpInput in;
-    int playing, hosting, quit;
+    int playing, hosting, grabbed, quit;
     SpServer server;
     SpBots bots;
     SpLink link;
     void *demo;
+    SpCmd cmd, demo_cmd;
     uint32_t last_cmd_ms, notice_ms;
     char notice[48];
 } C;
@@ -38,6 +39,7 @@ static int key_of(SDL_Scancode s) {
     case SDL_SCANCODE_ESCAPE: return SP_KEY_ESC;
     case SDL_SCANCODE_LSHIFT: return SP_KEY_LSHIFT;
     case SDL_SCANCODE_LCTRL: return SP_KEY_LCTRL;
+    case SDL_SCANCODE_TAB: return SP_KEY_TAB;
     default: return 0;
     }
 }
@@ -50,8 +52,17 @@ static void read_input(void) {
     uint32_t was = in->pad_down;
     SDL_Event e;
     memset(in->hit, 0, sizeof in->hit);
+    in->mouse_x = in->mouse_y = 0.0f;
+    in->wheel = 0;
+    in->mouse_hit = 0;
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) C.quit = 1;
+        else if (e.type == SDL_MOUSEMOTION && C.grabbed) { in->mouse_x += (float)e.motion.xrel; in->mouse_y += (float)e.motion.yrel; }
+        else if (e.type == SDL_MOUSEWHEEL) in->wheel += e.wheel.y;
+        else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) {
+            uint32_t bit = e.button.button == SDL_BUTTON_LEFT ? 1u : (e.button.button == SDL_BUTTON_RIGHT ? 2u : (e.button.button == SDL_BUTTON_MIDDLE ? 4u : 0u));
+            if (e.type == SDL_MOUSEBUTTONDOWN) { in->mouse_down |= bit; in->mouse_hit |= bit; } else in->mouse_down &= ~bit;
+        }
         else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
             int k = key_of(e.key.keysym.scancode);
             if (e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F11)
@@ -59,7 +70,7 @@ static void read_input(void) {
             if (!k) continue;
             in->down[k] = e.type == SDL_KEYDOWN;
             if (e.type == SDL_KEYDOWN && !e.key.repeat) in->hit[k] = 1;
-        } else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) memset(in->down, 0, sizeof in->down);
+        } else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) { memset(in->down, 0, sizeof in->down); in->mouse_down = 0; }
         else if (e.type == SDL_CONTROLLERDEVICEADDED && !C.pad) C.pad = SDL_GameControllerOpen(e.cdevice.which);
         else if (e.type == SDL_CONTROLLERDEVICEREMOVED && C.pad && e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(C.pad))) {
             SDL_GameControllerClose(C.pad);
@@ -99,7 +110,7 @@ static void join(const char *host, int port, int demo) {
     C.playing = 1;
     C.g->view->session(C.view, 1);
     if (!sp_link_open(&C.link, C.g, host, port)) { notice(C.link.why); stop(); return; }
-    if (demo && C.g->bot) C.demo = C.g->bot->create(1);
+    if (demo && C.g->bot) C.demo = C.g->bot->create(demo);
 }
 static void play_here(const SpLaunch *l, int demo) {
     if (!sp_server_open(&C.server, C.g, &l->args, "127.0.0.1", 0)) { notice("COULD NOT START THE GAME"); return; }
@@ -118,12 +129,13 @@ static void step_session(uint32_t now) {
     sp_bots_pump(&C.bots, now);
     sp_link_pump(&C.link, now, on_snapshot, NULL);
     if (C.link.state == SP_LINK_REFUSED || C.link.state == SP_LINK_LOST) { notice(C.link.why); stop(); return; }
+    C.in.autopilot = C.demo ? &C.demo_cmd : NULL;
+    memset(&C.cmd, 0, sizeof C.cmd);
+    C.g->view->input(C.view, &C.in, &C.cmd);
     if (sp_since(now, C.last_cmd_ms) < (uint32_t)C.g->tick_ms) return;
     C.last_cmd_ms = now;
-    SpCmd cmd = { 0, 0, 0 };
-    if (C.demo) C.g->bot->think(C.demo, now, &cmd);
-    else C.g->view->input(C.view, &C.in, &cmd);
-    sp_link_send(&C.link, &cmd);
+    if (C.demo) { memset(&C.cmd, 0, sizeof C.cmd); C.g->bot->think(C.demo, now, &C.cmd); C.demo_cmd = C.cmd; }
+    sp_link_send(&C.link, &C.cmd);
 }
 
 int sp_client_run(const SpGame *g, const char *host, int port, const SpArgs *args) {
@@ -173,9 +185,11 @@ int sp_client_run(const SpGame *g, const char *host, int port, const SpArgs *arg
             if (host) break;                                           /* `join` has no menu to go back to */
         }
         if (C.playing) step_session(now);
+        if (g->mouse_look && C.grabbed != C.playing) { C.grabbed = C.playing; SDL_SetRelativeMouseMode(C.grabbed ? SDL_TRUE : SDL_FALSE); }
         SpCamera cam;
         memset(&cam, 0, sizeof cam);
         cam.aim[2] = -1.0f; cam.fov_deg = 60.0f; cam.fog_near = 1000.0f; cam.fog_far = 4000.0f;
+        cam.near_plane = 1.0f; cam.far_plane = 6000.0f;
         g->view->camera(C.view, now, &cam);
         sp_draw_begin(&cam, w, h);
         g->view->world(C.view, now);

@@ -4,7 +4,7 @@
 #define SP_HOST_H
 #include "sp_net.h"
 
-#define SP_PENDING 32
+#define SP_PENDING 128
 #define SP_SIM_EPOCH_MS 1000u        /* the sim clock starts here, so a game may use 0 for "never" */
 
 typedef struct {

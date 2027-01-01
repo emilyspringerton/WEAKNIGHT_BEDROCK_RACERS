@@ -4,19 +4,15 @@
 #define RACERS_RACE_VIEW_H
 #include "../engine/sp_draw.h"
 #include "../engine/sp_game.h"
+#include "../engine/sp_menu.h"
+#include "../engine/sp_track.h"
 #include "../engine/sp_world.h"
 #include "engine_dsp.h"
 #include "race_state.h"
 #include "race_track.h"
 
 typedef struct { float x, y, z, yaw, pitch, roll, steer; } CarPose;
-typedef struct {
-    int live;
-    uint32_t at_ms;              /* when the last snapshot of it came */
-    CarPose snap, drawn;
-    float vx, vz, yaw_rate;      /* per millisecond */
-    float ex, ey, ez, eyaw;      /* how far off the drawing was then; it melts away */
-} CarTrack;
+typedef struct { SpTrack at; float steer; CarPose drawn; } CarTrack;
 
 typedef struct {
     int have, me, in_session;
@@ -38,9 +34,8 @@ typedef struct {
     int prev_phase, prev_light, prev_status, prev_lap, prev_gear[RACE_MAX_CARS + 1];
     uint32_t go_ms;
     /* menu */
-    int row, mode, track, bots;
-    uint32_t menu_ms;
-    int stick_was;
+    SpMenu menu;
+    int mode, track, bots;
 } RaceView;
 
 extern const SpView RACE_VIEW;

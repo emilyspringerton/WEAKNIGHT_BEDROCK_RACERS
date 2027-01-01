@@ -1,5 +1,17 @@
 ## 2027-01-01
 
+- **Warforge: a second game on the engine, 40 on 40.** Founder: "make a second game battleforge 40 vs 40 big map PVP tanks and
+  planes and helicopters like like battlefield 1942 we can keep it in the same repo while we work"; renamed the same day:
+  "battlefore is already a thing i guess we call it WARFORGE".
+  - `warforge/`: conquest over five flags on a 2.4 km point-symmetric field with a river and two airbases; four kits, 29 vehicles
+    (jeep, tank, plane, helicopter), gunners' seats, parachutes, repair; bots for up to 79 seats; first person, chase cameras,
+    deploy map, minimap, scoreboard, synthesized sound. Every number is PARENA (`warforge/rules/wf_rules.prn`).
+  - Eighty players in 1200-byte packets: nearest and most overdue first. In the test nobody goes unmentioned for over 48 ms.
+  - `engine/` grew what it needed: aim in the command, mouse, 96 seats, `sp_track` and `sp_menu` (out of `racers/`), 3D lines and
+    world-to-screen, `--demo N`. Racers' clutch now travels as an axis (`RACE_VERSION 2`); lap times are unchanged.
+  - Fixed in both games: a client ignored Ctrl-C and `kill`, because the server's signal handler was installed for it too.
+  - `scripts/check_seam.sh`, CI, the Windows zip (`Warforge.exe`) and the README cover both games. Bazel targets are written but
+    not built. Not played by a person yet.
 - **Bedrock Racers, third build: ShankPit's racing mode on its own, on the first cut of a ShankPit engine.** Founder: "how can
   we start to abstract the engine from the game logic? lets build a second (Third really) bedrock racers 'from scratch' 'using
   the shankpit engine'", "port just bedrock racers remove all the shankpit extra bloat".

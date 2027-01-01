@@ -96,7 +96,8 @@ static void receive(SpServer *s, uint32_t now) {
         memcpy(&c, buf, sizeof c);
         seat->seq = h.seq;
         seat->cmd_ms = now;
-        seat->cmd = sp_cmd_clean(c.fwd, c.str, c.buttons);
+        SpCmd cmd = { c.fwd, c.str, c.aim_x, c.aim_y, c.buttons };
+        seat->cmd = sp_cmd_clean(cmd);
     }
 }
 void sp_server_step(SpServer *s) {
@@ -107,7 +108,7 @@ void sp_server_step(SpServer *s) {
         SpSeat *seat = &s->seat[i];
         if (!seat->live) continue;
         if (sp_since(now, seat->heard_ms) > SEAT_TIMEOUT_MS) { free_seat(s, i); continue; }
-        if (sp_since(now, seat->cmd_ms) > CMD_STALE_MS) memset(&seat->cmd, 0, sizeof seat->cmd);
+        if (sp_since(now, seat->cmd_ms) > CMD_STALE_MS) seat->cmd.fwd = seat->cmd.str = 0.0f, seat->cmd.buttons = 0;
         g->sim->command(s->sim, i, &seat->cmd);
     }
     g->sim->tick(s->sim, sim_ms(s));
@@ -179,7 +180,7 @@ void sp_bots_pump(SpBots *bs, uint32_t now) {
         }
         if (b->link.state != SP_LINK_UP || sp_since(now, b->cmd_ms) < (uint32_t)bs->game->tick_ms) continue;
         b->cmd_ms = now;
-        SpCmd cmd = { 0, 0, 0 };
+        SpCmd cmd = { 0, 0, 0, 0, 0 };
         bs->game->bot->think(b->bot, now, &cmd);
         sp_link_send(&b->link, &cmd);
     }

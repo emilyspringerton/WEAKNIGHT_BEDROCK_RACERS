@@ -19,8 +19,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libsdl2-dev libgl1-mesa-dev libglu1-mesa-dev
 
-      # The game: racers/ on engine/ (README.md). Tests run under ASan/UBSan and include the engine/game seam check.
-      - name: Test and build Bedrock Racers
+      # The games: racers/ and warforge/ on engine/ (README.md). Tests run under ASan/UBSan and include the engine/game seam check.
+      - name: Test and build Bedrock Racers and Warforge
         run: |
           make test
           make
@@ -83,7 +83,7 @@ jobs:
             -lmingw32 -lSDL2main -lSDL2 \
             -lopengl32 -lglu32 -lws2_32 -lwinmm -lgdi32 -lm
 
-      - name: Cross-compile Bedrock Racers for Windows
+      - name: Cross-compile Bedrock Racers and Warforge for Windows
         run: make windows SDL_MINGW=./sdl2_mingw
 
       - name: Bundle Windows client artifact
@@ -93,6 +93,7 @@ jobs:
 
           mkdir -p WeaknightRacers_Client
           cp bin/BedrockRacers.exe WeaknightRacers_Client/
+          cp bin/Warforge.exe WeaknightRacers_Client/
           cp WeaknightRacers.exe WeaknightRacers_Client/
           cp sdl2_mingw/bin/SDL2.dll WeaknightRacers_Client/
           # No persistent public server deployment exists for this repo yet

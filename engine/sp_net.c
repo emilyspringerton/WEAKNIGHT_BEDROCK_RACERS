@@ -52,6 +52,8 @@ SpSock sp_sock_open(const char *bind_ip, int port) {
     a.sin_family = AF_INET;
     a.sin_port = htons((uint16_t)port);
     a.sin_addr.s_addr = bind_ip ? inet_addr(bind_ip) : htonl(INADDR_ANY);
+    int room = 1 << 20;                                                /* a full house all talking in the same millisecond */
+    setsockopt(s, SOL_SOCKET, SO_RCVBUF, (const char *)&room, sizeof room);
     if (bind(s, (struct sockaddr *)&a, sizeof a) != 0) { sp_sock_close((SpSock)s); return SP_NO_SOCK; }
     return (SpSock)s;
 }
@@ -138,7 +140,7 @@ uint32_t sp_protocol(const SpGame *g) {
     uint32_t h = 2166136261u;
     for (const char *p = g->name; *p; p++) h = (h ^ (uint8_t)*p) * 16777619u;
     h = (h ^ g->version) * 16777619u;
-    return (h ^ 1u /* this wire */) * 16777619u;
+    return (h ^ 2u /* this wire */) * 16777619u;
 }
 void sp_hdr(SpHdr *h, int type, int player, uint32_t token, uint32_t seq) {
     h->magic[0] = 'S'; h->magic[1] = 'P';
@@ -149,8 +151,9 @@ int sp_hdr_ok(const void *buf, int len) {
     return len >= (int)sizeof(SpHdr) && h->magic[0] == 'S' && h->magic[1] == 'P';
 }
 static float clean_axis(float v) { return !isfinite(v) ? 0.0f : (v > 1.0f ? 1.0f : (v < -1.0f ? -1.0f : v)); }
-SpCmd sp_cmd_clean(float fwd, float str, uint32_t buttons) {
-    SpCmd c = { clean_axis(fwd), clean_axis(str), buttons };
+SpCmd sp_cmd_clean(SpCmd c) {
+    c.fwd = clean_axis(c.fwd); c.str = clean_axis(c.str);
+    c.aim_x = clean_axis(c.aim_x); c.aim_y = clean_axis(c.aim_y);
     return c;
 }
 
@@ -170,7 +173,7 @@ void sp_link_send(SpLink *l, const SpCmd *cmd) {
     if (l->state != SP_LINK_UP) return;
     SpCmdPacket p;
     sp_hdr(&p.h, SP_CMD, l->player, l->token, ++l->seq);
-    p.fwd = cmd->fwd; p.str = cmd->str; p.buttons = cmd->buttons;
+    p.fwd = cmd->fwd; p.str = cmd->str; p.aim_x = cmd->aim_x; p.aim_y = cmd->aim_y; p.buttons = cmd->buttons;
     sp_sock_send(l->sock, &p, sizeof p, l->server);
 }
 void sp_link_pump(SpLink *l, uint32_t now, SpSnapshotFn fn, void *user) {
@@ -191,8 +194,8 @@ void sp_link_pump(SpLink *l, uint32_t now, SpSnapshotFn fn, void *user) {
         SpHdr h;
         memcpy(&h, buf, sizeof h);
         if (h.type == SP_WELCOME && l->state == SP_LINK_CONNECTING && h.seq == l->nonce) {
-            l->token = h.token; l->player = h.player; l->state = SP_LINK_UP; l->last_rx = now;
-            SpCmd idle = { 0, 0, 0 };
+            l->token = h.token; l->player = h.player; l->state = SP_LINK_UP; l->last_rx = l->up_ms = now;
+            SpCmd idle = { 0, 0, 0, 0, 0 };
             sp_link_send(l, &idle);                                    /* the token, back: now the seat is ours */
         } else if (h.type == SP_REJECT && (h.seq == l->nonce || (l->state == SP_LINK_UP && h.token == l->token)) && n >= (int)sizeof(SpRejectPacket)) {
             memcpy(l->why, buf + sizeof h, sizeof l->why);
@@ -210,6 +213,8 @@ void sp_link_pump(SpLink *l, uint32_t now, SpSnapshotFn fn, void *user) {
             return;
         }
     }
+    /* welcomed, then nothing: the server was swamped and forgot us before the token came back. Ask again. */
+    if (l->state == SP_LINK_UP && !l->got_state && sp_since(now, l->up_ms) > 1000) l->state = SP_LINK_CONNECTING;
     if (sp_since(now, l->last_rx) > 5000) {
         snprintf(l->why, sizeof l->why, l->state == SP_LINK_UP ? "LOST THE SERVER" : "NO ANSWER FROM THE SERVER");
         l->state = l->state == SP_LINK_UP ? SP_LINK_LOST : SP_LINK_REFUSED;

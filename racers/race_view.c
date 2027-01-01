@@ -64,17 +64,7 @@ static void view_session(void *p, int on) {
     hush(v);
 }
 
-/* ---- snapshots in, smooth cars out: carry each car on at its last speed, and melt the error when the next one lands ---- */
-static CarPose pose_at(const CarTrack *c, uint32_t now) {
-    CarPose p = c->snap;
-    float dt = (float)sp_since(now, c->at_ms), k = expf(-dt / 70.0f);
-    if (dt > 250.0f) dt = 250.0f;            /* lost the server: stop guessing */
-    p.x += c->vx * dt + c->ex * k;
-    p.z += c->vz * dt + c->ez * k;
-    p.y += c->ey * k;
-    p.yaw += c->yaw_rate * dt + c->eyaw * k;
-    return p;
-}
+/* ---- snapshots in, smooth cars out (sp_track.h) ---- */
 static void view_snapshot(void *vp, int player, const uint8_t *buf, int len, uint32_t now) {
     RaceView *v = (RaceView *)vp;
     RaceState s;
@@ -95,24 +85,13 @@ static void view_snapshot(void *vp, int player, const uint8_t *buf, int len, uin
         const RaceCarState *r = &s.cars[k];
         CarTrack *c = &v->car[r->player];
         if (!r->seated) continue;
-        CarPose was = c->live ? pose_at(c, now) : c->snap;
-        float gap = c->live ? (float)sp_since(now, c->at_ms) : 0.0f, turned = race_wrap_deg(r->yaw - c->snap.yaw);
-        int jumped = !c->live || fabsf(was.x - r->x) + fabsf(was.z - r->z) > 14.0f;      /* put back on the track: do not slide there */
-        c->yaw_rate = (jumped || gap < 8.0f || gap > 200.0f || fabsf(turned) > 40.0f) ? 0.0f : turned / gap;
-        c->snap.x = r->x; c->snap.y = r->y; c->snap.z = r->z;
-        c->snap.yaw = r->yaw; c->snap.pitch = r->pitch; c->snap.roll = r->roll;
-        c->snap.steer = (float)r->steer / 127.0f;
-        c->vx = r->vx / (float)RALLY_TICK_MS;
-        c->vz = r->vz / (float)RALLY_TICK_MS;
-        if (r->flags & RACE_CARF_HELD) c->vx = c->vz = c->yaw_rate = 0.0f;
-        c->ex = jumped ? 0.0f : was.x - r->x;
-        c->ey = jumped ? 0.0f : was.y - r->y;
-        c->ez = jumped ? 0.0f : was.z - r->z;
-        c->eyaw = jumped ? 0.0f : race_wrap_deg(was.yaw - r->yaw);
-        c->at_ms = now;
-        c->live = 1;
+        const SpPose p = { { r->x, r->y, r->z }, { r->yaw, r->pitch, r->roll } };
+        float vel[3] = { r->vx / (float)RALLY_TICK_MS, 0.0f, r->vz / (float)RALLY_TICK_MS };
+        if (r->flags & RACE_CARF_HELD) vel[0] = vel[2] = 0.0f;
+        sp_track_put(&c->at, now, &p, vel, 14.0f);
+        c->steer = (float)r->steer / 127.0f;
     }
-    for (int i = 1; i <= RACE_MAX_CARS; i++) if (!seen[i]) v->car[i].live = 0;
+    for (int i = 1; i <= RACE_MAX_CARS; i++) if (!seen[i]) v->car[i].at.live = 0;
 }
 
 /* ---- controls ---- */
@@ -134,7 +113,7 @@ static void view_input(void *p, const SpInput *in, SpCmd *cmd) {
     v->clutch = clutch;
     cmd->fwd = gas - brake;
     cmd->str = steer > 1.0f ? 1.0f : (steer < -1.0f ? -1.0f : steer);
-    cmd->buttons |= (uint32_t)(clutch * 15.0f + 0.5f) << RACE_BTN_CLUTCH_SHIFT;
+    cmd->aim_y = clutch;
 }
 
 /* ---- camera: behind your car; behind the leader if you have none; over the course if nobody has ---- */
@@ -158,8 +137,12 @@ static void view_camera(void *p, uint32_t now, SpCamera *cam) {
     RaceView *v = (RaceView *)p;
     int who = v->in_session ? who_to_watch(v) : 0;
     sky(cam, v->trk.scene);
-    for (int i = 1; i <= RACE_MAX_CARS; i++) if (v->car[i].live) v->car[i].drawn = pose_at(&v->car[i], now);
-    if (!who || !v->car[who].live) {
+    for (int i = 1; i <= RACE_MAX_CARS; i++) if (v->car[i].at.live) {
+        const SpPose p = sp_track_at(&v->car[i].at, now);
+        const CarPose c = { p.pos[0], p.pos[1], p.pos[2], p.ang[0], p.ang[1], p.ang[2], v->car[i].steer };
+        v->car[i].drawn = c;
+    }
+    if (!who || !v->car[who].at.live) {
         float s = fmodf((float)(now % 3600000u) * 0.05f, v->trk.total), x, z, yaw;
         v->cam_on = 0;
         race_track_point_at(&v->trk, s, &x, &z, &yaw);
@@ -266,7 +249,7 @@ static void view_world(void *p, uint32_t now) {
     sound(v, now);
     for (int k = 0; k < v->rs.car_count; k++) {
         const RaceCarState *r = &v->rs.cars[k];
-        if (r->seated && v->car[r->player].live)
+        if (r->seated && v->car[r->player].at.live)
             race_paint_car(&v->car[r->player].drawn, r, r->player == v->me, v->rs.phase <= RACE_PHASE_COUNTDOWN, now);
     }
 }
@@ -275,43 +258,19 @@ static void view_hud(void *p, uint32_t now) { race_hud((const RaceView *)p, now)
 /* ---- the menu ---- */
 static void view_menu(void *p, const SpInput *in, uint32_t now, SpLaunch *out) {
     RaceView *v = (RaceView *)p;
-    int stick = in->ly < -0.6f ? 1 : (in->ly > 0.6f ? 2 : (in->lx < -0.6f ? 3 : (in->lx > 0.6f ? 4 : 0)));
-    int tap = stick != v->stick_was ? stick : 0, dir = 0;
-    v->stick_was = stick;
-    if (in->hit[SP_KEY_ESC] || (in->pad_hit & SP_PAD_B)) out->go = -1;
-    if (in->hit[SP_KEY_UP] || in->hit['W'] || (in->pad_hit & SP_PAD_UP) || tap == 1) v->row = (v->row + 3) % 4;
-    if (in->hit[SP_KEY_DOWN] || in->hit['S'] || (in->pad_hit & SP_PAD_DOWN) || tap == 2) v->row = (v->row + 1) % 4;
-    if (in->hit[SP_KEY_LEFT] || in->hit['A'] || (in->pad_hit & SP_PAD_LEFT) || tap == 3) dir = -1;
-    if (in->hit[SP_KEY_RIGHT] || in->hit['D'] || (in->pad_hit & SP_PAD_RIGHT) || tap == 4) dir = 1;
-    if (v->row == 0) v->mode = (v->mode + dir + race_mode_count()) % race_mode_count();
-    if (v->row == 1) v->track = (v->track + dir + race_track_count()) % race_track_count();
-    if (v->row == 2 && v->bots + dir >= 0 && v->bots + dir <= race_menu_bots_max()) v->bots += dir;
+    int dir;
+    out->go = sp_menu_step(&v->menu, in, 4, &dir);
+    if (v->menu.row == 0) v->mode = (v->mode + dir + race_mode_count()) % race_mode_count();
+    if (v->menu.row == 1) v->track = (v->track + dir + race_track_count()) % race_track_count();
+    if (v->menu.row == 2 && v->bots + dir >= 0 && v->bots + dir <= race_menu_bots_max()) v->bots += dir;
     show_track(v, v->track);                       /* the course you picked is the one going by behind the menu */
-    if (in->hit[SP_KEY_ENTER] || (in->pad_hit & SP_PAD_A) || (v->row == 3 && in->hit[SP_KEY_SPACE])) {
-        out->go = 1;
-        out->bots = v->bots;
-        sp_arg_set_int(&out->args, "mode", v->mode);
-        sp_arg_set_int(&out->args, "track", v->track);
-    }
-
-    char b[96];
-    static const char *const labels[3] = { "MODE", "TRACK", "BOTS" };
-    sp_rect(330, 180, 620, 380, sp_rgba(0.02f, 0.03f, 0.08f, 0.82f));
-    sp_rect(330, 510, 620, 50, sp_rgba(0.9f, 0.45f, 0.05f, 0.95f));
-    sp_label_c("BEDROCK RACERS", 640, 547, 4.0f, sp_rgb(1, 1, 1));
-    for (int r = 0; r < 4; r++) {
-        float y = 460.0f - (float)r * 58.0f;
-        int sel = r == v->row;
-        if (sel) sp_rect(350, y - 24, 580, 46, sp_rgba(1.0f, 0.6f, 0.1f, 0.18f + 0.06f * sinf((float)now * 0.006f)));
-        if (r == 0) snprintf(b, sizeof b, "<  %s  >", race_mode_name(v->mode));
-        else if (r == 1) snprintf(b, sizeof b, "<  %s  >", race_track_name(v->track));
-        else if (r == 2) snprintf(b, sizeof b, "<  %d  >", v->bots);
-        else snprintf(b, sizeof b, "START RACE");
-        if (r < 3) sp_label(labels[r], 380, y + 6, 2.6f, sp_rgb(0.7f, 0.75f, 0.85f));
-        sp_label_c(b, r < 3 ? 720.0f : 640.0f, y + 6, r < 3 ? 2.6f : 3.4f, sel ? sp_rgb(1.0f, 0.85f, 0.3f) : sp_rgb(0.9f, 0.9f, 0.9f));
-    }
-    sp_label_c(race_mode_blurb(v->mode), 640, 236, 1.9f, sp_rgb(0.75f, 0.8f, 0.9f));
-    sp_label_c("ARROWS CHOOSE   ENTER START   ESC QUIT   F11 FULL SCREEN", 640, 204, 1.6f, sp_rgb(0.6f, 0.65f, 0.75f));
+    out->bots = v->bots;
+    sp_arg_set_int(&out->args, "mode", v->mode);
+    sp_arg_set_int(&out->args, "track", v->track);
+    char bots[8];
+    snprintf(bots, sizeof bots, "%d", v->bots);
+    const SpMenuRow rows[4] = { { "MODE", race_mode_name(v->mode) }, { "TRACK", race_track_name(v->track) }, { "BOTS", bots }, { "START RACE", NULL } };
+    sp_menu_draw(&v->menu, "BEDROCK RACERS", rows, 4, race_mode_blurb(v->mode), sp_rgb(0.9f, 0.45f, 0.05f), now);
 }
 
 const SpView RACE_VIEW = { view_create, view_destroy, view_menu, view_session, view_snapshot, view_input, view_camera, view_world, view_hud, view_mix };

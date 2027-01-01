@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
-# gen_rules.sh -- regenerate racers/rules/*.c and rules.h from PARENA/stdlib/shankpit/*.prn. The decisions live there; never
-# edit the generated files. Needs a sibling ../PARENA checkout (or PARENA_DIR). `--header` rewrites only rules.h.
+# gen_rules.sh GAME [--header] -- regenerate GAME/rules/*.c and rules.h from PARENA. The decisions live in the .prn files; never
+# edit what is generated. racers' .prn files are PARENA/stdlib/shankpit/ (SHANKPIT shares them); warforge's are beside the
+# output. Needs a sibling ../PARENA checkout (or PARENA_DIR). --header rewrites only rules.h.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mods=(rally_rules race_rules race_tracks racebot_rules rally_audio_rules)
-if [ "${1:-}" != "--header" ]; then
-    parena="${PARENA_DIR:-../PARENA}"
+game="${1:?racers or warforge}"
+parena="${PARENA_DIR:-../PARENA}"
+case "$game" in
+    racers) mods=(rally_rules race_rules race_tracks racebot_rules rally_audio_rules); src="$parena/stdlib/shankpit" ;;
+    warforge) mods=(wf_rules); src="warforge/rules" ;;
+    *) echo "no such game: $game" >&2; exit 1 ;;
+esac
+if [ "${2:-}" != "--header" ]; then
     [ -x "$parena/.parena-bootstrap" ] || make -C "$parena" .parena-bootstrap
-    for m in "${mods[@]}"; do "$parena/.parena-bootstrap" build "$parena/stdlib/shankpit/$m.prn" -o "racers/rules/$m.c"; done
+    for m in "${mods[@]}"; do "$parena/.parena-bootstrap" build "$src/$m.prn" -o "$game/rules/$m.c"; done
 fi
+guard="$(echo "$game" | tr a-z A-Z)_RULES_H"
 {
-    echo "/* rules.h -- every decision in Bedrock Racers, as PARENA compiled it. Written by scripts/gen_rules.sh: do not edit. */"
-    echo "#ifndef RACERS_RULES_H"
-    echo "#define RACERS_RULES_H"
+    echo "/* rules.h -- this game's decisions, as PARENA compiled them. Written by scripts/gen_rules.sh: do not edit. */"
+    echo "#ifndef $guard"
+    echo "#define $guard"
     for m in "${mods[@]}"; do
         printf '\n/* %s.prn */\n' "$m"
-        grep -E '^int [a-z0-9_]+\(.*\) \{$' "racers/rules/$m.c" | sed -e 's/ __attribute__((unused))//g' -e 's/ {$/;/'
+        grep -E '^int [a-z0-9_]+\(.*\) \{$' "$game/rules/$m.c" | sed -e 's/ __attribute__((unused))//g' -e 's/ {$/;/'
     done
     printf '\n#endif\n'
-} > racers/rules/rules.h
+} > "$game/rules/rules.h"
