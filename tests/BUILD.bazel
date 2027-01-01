@@ -1,0 +1,7 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+cc_test(name = "engine_test", srcs = ["engine_test.c"], deps = ["//engine:core"])
+
+cc_test(name = "rally_car_test", srcs = ["rally_car_test.c"], deps = ["//racers:race"])
+
+cc_test(name = "race_test", srcs = ["race_test.c"], deps = ["//racers:race"])

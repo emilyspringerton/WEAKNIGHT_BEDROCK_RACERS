@@ -1,4 +1,57 @@
-# WEAKNIGHT_BEDROCK_RACERS
+# WEAKNIGHT: BEDROCK RACERS
+
+Rally racing for up to eight, people or bots, on three tracks: cars with real gearboxes, a server that owns the race, and
+single player that is the same thing in one process. It is ShankPit's Bedrock Racers mode on its own, and the first game on
+the **ShankPit engine** (`engine/`).
+
+```bash
+sudo apt install libsdl2-dev libgl1-mesa-dev
+make            # bin/racers (the game), bin/racers_server (no window, no SDL)
+make test       # car, race, network, engine, and the line between engine and game
+bin/racers
+```
+
+On Windows, take the client zip from Releases and run `BedrockRacers.exe`.
+
+| | Keyboard | Pad |
+|---|---|---|
+| Gas / brake, then reverse | W / S | RT / LT |
+| Steer | A / D | left stick |
+| Handbrake | Space | A |
+| Gear up / down (touch it and the box is yours) | E / Q | RB / LB |
+| Clutch (touch it and the car can stall) | C | right stick back, or X |
+| Back on the track | R | Y |
+
+**Modes:** circuit, elimination, time trial, practice. **Tracks:** stadium dirt, tarmac ring, city circuit.
+
+```bash
+bin/racers_server serve --track stadium --mode circuit --bots 5     # a server on UDP 6977
+bin/racers join HOST                                                # race on it
+bin/racers_server bots HOST --count 3                               # bots, from any machine
+```
+
+## How it is put together
+
+- `engine/` runs a game and does not know which. Its contract is one header, `engine/sp_game.h`; see `engine/README.md`.
+- `racers/` is the game: car, race director, bots, view. It never touches SDL, GL or a socket.
+- `racers/rules/` is every decision (gear ratios, grip, lights, points, track shapes, engine notes), generated from
+  `PARENA/stdlib/shankpit/*.prn` by `make rules`. Change them there.
+
+## What is proven and what is not
+
+- `tests/race_test.c` holds the same bots in the same cars to ShankPit's own results, tick for tick: all three circuits,
+  elimination and time trial.
+- Run by machine: Linux client and server, the Windows client under Wine, keyboard through the menu, a race joined over UDP.
+- **Not yet:** driven by a person, tried with a physical pad, heard on real speakers, played over the internet. There is no
+  client-side prediction, so a distant server will feel late. There are no accounts; anyone who can reach a server can join.
+- The Bazel targets for `engine/`, `racers/` and `tests/` have not been built; `make` and CI are the builds that run.
+
+## Older builds in this repo
+
+`apps/` and `packages/` are the 2026-08 prototype (voxel terrain from `worldapi`, IDUNA login, the gearbox bike). It still
+builds in CI and shares no code with the above. The pitch it was working toward is below; the plan is `docs/NORTHSTAR.md`.
+
+<details><summary>Prototype status (2026-08-04) and the original vertical-slice spec</summary>
 
 ## Current Status (2026-08-04)
 
@@ -381,3 +434,5 @@ It is:
 with community at the core.
 
 *CLEAN BUILDS FIRST*
+
+</details>

@@ -16,6 +16,17 @@ still real and still deferred, unchanged by this pivot.
 (2026-08-28)" section at the top of that doc is the current, authoritative direction and
 supersedes the original Phase 0-3 sequencing below it (kept for history, not deleted).
 
+## Current game (2027-01-01): `engine/` + `racers/`
+
+Start here; most of what follows describes the earlier prototype in `apps/` and `packages/`.
+
+- `engine/` is the ShankPit engine's first cut and must not know what game it runs. `racers/` is the game and must not touch
+  SDL, GL or sockets. `scripts/check_seam.sh` enforces both. Read `engine/README.md` before moving anything across.
+- `make test` before every commit. `tests/race_test.c` pins lap times to SHANKPIT's tick for tick; a change that moves them is
+  a handling change and needs to say so.
+- Rules are PARENA: edit `PARENA/stdlib/shankpit/{rally_rules,race_rules,race_tracks,racebot_rules,rally_audio_rules}.prn`, then
+  `make rules`. SHANKPIT generates from the same files. Never edit `racers/rules/`.
+
 ## Build
 
 **Bazel** (`bazel build //...`) — the real dependency-graph build, same pattern

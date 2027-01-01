@@ -1,5 +1,20 @@
 # WEAKNIGHT: BEDROCK RACERS — NORTHSTAR
 
+## THIRD BUILD (2027-01-01): ShankPit's racing mode, on an engine
+
+Founder: "how can we start to abstract the engine from the game logic? lets build a second (Third really) bedrock racers 'from
+scratch' 'using the shankpit engine' ... we arent really ready to abstract too too much yet but how can we start to build out
+the abstraction interfaces to turn shankpit into a proper engine?" and "port just bedrock racers remove all the shankpit extra
+bloat".
+
+`engine/` + `racers/` (README.md, engine/README.md). This is now the game in this repo. It meets Phase A's bar for a city
+track and real gears with the decisions in PARENA, and Phase B's shape for eight players on a fixed tick; it has neither the
+bike nor IDUNA login. The pivot's remaining phases stand as ideas to weigh against this base, not as a schedule.
+
+How the engine grows: a thing moves from a game into `engine/` when a second game needs it, with a test that is not a racer.
+The next game on it decides what moves next.
+
+
 ## PIVOT (2026-08-28): racer-first, forked from the pre-EINHORN SHANKPIT construct
 
 Founder real-time, verbatim, in order (obs `2026-08-28T16-58-57Z`, Apple #16616):

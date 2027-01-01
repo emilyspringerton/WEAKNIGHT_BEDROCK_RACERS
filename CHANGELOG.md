@@ -1,3 +1,19 @@
+## 2027-01-01
+
+- **Bedrock Racers, third build: ShankPit's racing mode on its own, on the first cut of a ShankPit engine.** Founder: "how can
+  we start to abstract the engine from the game logic? lets build a second (Third really) bedrock racers 'from scratch' 'using
+  the shankpit engine'", "port just bedrock racers remove all the shankpit extra bloat".
+  - `engine/`: fixed-tick server, UDP sessions, bots as clients, window, input, drawing, audio, heightfield, boxes, four-wheel
+    chassis. One contract, `sp_game.h`. Knows nothing about racing, and `scripts/check_seam.sh` fails the build if it learns.
+  - `racers/`: the rally car, race director, three tracks, four modes, bots, HUD, sound and menu from SHANKPIT 69cb2c9, without
+    the FPS, city sim, inventory or cabinet around them. Rules are the same generated PARENA (regenerated from PARENA 2e56d66,
+    byte-identical).
+  - Parity: the same bot fields finish in exactly SHANKPIT's tick counts and best laps (stadium 10933 / 54.496 s, ring 6491 /
+    16.288 s, city 12910 / 100.304 s, elimination 3176, time trial 15.808 s).
+  - New: a seat is taken only after the client echoes its session token; single player needs no extra processes; cars lean with
+    the ground. The scenery is painted here, since ShankPit's scene renderer stayed behind.
+  - CI runs `make test` and the client zip now carries `BedrockRacers.exe` beside the old client. README rewritten to match.
+
 ## 2026-08-28
 - Real Bazel dependency graph (bazel build //...) — MODULE.bazel/.bazelrc/BUILD.bazel for packages/common, packages/simulation, apps/server, apps/client. Same real precedent PARENA/ECOWAR already established; ci.yml's gcc path stays as the fast CI build. (sess-20260825-1938-f6bd411e)
 - Real BIKE vehicle archetype (5-speed gearbox) — gear selection decided by a real PARENA-compiled function (packages/simulation/bike_gear_mod.c, from PARENA/stdlib/racer/bike_gear_mod.prn), Phase A's first real 'PARENA embedded from day one' slice. Verified live: real 1->5 upshifts under full throttle. (sess-20260825-1938-f6bd411e)

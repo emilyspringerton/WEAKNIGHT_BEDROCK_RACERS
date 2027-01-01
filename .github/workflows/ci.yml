@@ -19,6 +19,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libsdl2-dev libgl1-mesa-dev libglu1-mesa-dev
 
+      # The game: racers/ on engine/ (README.md). Tests run under ASan/UBSan and include the engine/game seam check.
+      - name: Test and build Bedrock Racers
+        run: |
+          make test
+          make
+
       # Phase 0 (see CLAUDE.md/docs/NORTHSTAR.md): a real UDP server + SDL2/GL
       # client exist and are live-verified end-to-end against
       # GoblinFoxDragon's real worldapi heightmap endpoint.
@@ -77,12 +83,16 @@ jobs:
             -lmingw32 -lSDL2main -lSDL2 \
             -lopengl32 -lglu32 -lws2_32 -lwinmm -lgdi32 -lm
 
+      - name: Cross-compile Bedrock Racers for Windows
+        run: make windows SDL_MINGW=./sdl2_mingw
+
       - name: Bundle Windows client artifact
         run: |
           set -euo pipefail
           BUILD="build_${{ github.run_number }}_${GITHUB_SHA::7}"
 
           mkdir -p WeaknightRacers_Client
+          cp bin/BedrockRacers.exe WeaknightRacers_Client/
           cp WeaknightRacers.exe WeaknightRacers_Client/
           cp sdl2_mingw/bin/SDL2.dll WeaknightRacers_Client/
           # No persistent public server deployment exists for this repo yet

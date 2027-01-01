@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# The race with no window and no main: the rules (generated from PARENA), the car, the scenes, the director.
+cc_library(
+    name = "race",
+    srcs = ["race_director.c", "race_scenes.c", "rally_car.c"] + glob(["rules/*.c"]),
+    hdrs = ["race_director.h", "race_scenes.h", "race_state.h", "race_track.h", "racebot_drive.h", "rally_car.h",
+            "rules/parena_runtime.h", "rules/rules.h"],
+    visibility = ["//visibility:public"],
+    deps = ["//engine:core"],
+)
+
+cc_binary(
+    name = "racers",
+    srcs = ["engine_dsp.h", "main.c", "race_hud.c", "race_paint.c", "race_view.c", "race_view.h", "racers.c"],
+    deps = [":race", "//engine:client"],
+)
+
+cc_binary(
+    name = "racers_server",
+    srcs = ["main.c", "racers.c"],
+    local_defines = ["SP_HEADLESS"],
+    deps = [":race", "//engine:headless"],
+)

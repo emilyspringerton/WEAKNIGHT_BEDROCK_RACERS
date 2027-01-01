@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# The engine without a window: servers, bots, tests. Depends on nothing else in this repo, by design.
+cc_library(
+    name = "core",
+    srcs = ["sp_host.c", "sp_net.c", "sp_terrain.c"],
+    hdrs = ["sp_args.h", "sp_chassis.h", "sp_draw.h", "sp_game.h", "sp_host.h", "sp_input.h", "sp_net.h", "sp_terrain.h", "sp_world.h"],
+    linkopts = ["-lm"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "headless",
+    srcs = ["sp_main.c"],
+    local_defines = ["SP_HEADLESS"],
+    visibility = ["//visibility:public"],
+    deps = [":core"],
+)
+
+cc_library(
+    name = "client",
+    srcs = ["sp_audio.c", "sp_client.c", "sp_client.h", "sp_draw.c", "sp_font.h", "sp_main.c"],
+    hdrs = ["sp_audio.h"],
+    linkopts = ["-lSDL2", "-lGL", "-lm"],
+    visibility = ["//visibility:public"],
+    deps = [":core"],
+)
