@@ -40,8 +40,8 @@ $(B)/engine_test: tests/engine_test.c engine/sp_host.c engine/sp_net.c $(HDRS) |
 	$(CC) $(WARN) $(SAN) $(filter %.c,$^) -o $@ -lm
 $(B)/rally_car_test: tests/rally_car_test.c racers/rally_car.c racers/rules/rally_rules.c engine/sp_terrain.c $(HDRS) | $(B)
 	$(CC) $(WARN) $(SAN) $(filter %.c,$^) -o $@ -lm
-$(B)/race_test: tests/race_test.c racers/race_director.c racers/rally_car.c racers/race_scenes.c $(RULES) engine/sp_terrain.c $(HDRS) | $(B)
-	$(CC) $(WARN) $(SAN) $(filter %.c,$^) -o $@ -lm
+$(B)/race_test: tests/race_test.c racers/race_director.c racers/rally_car.c racers/race_scenes.c $(RULES) engine/sp_terrain.c tests/pinned_math.h $(HDRS) | $(B)
+	$(CC) $(WARN) $(SAN) -include tests/pinned_math.h $(filter %.c,$^) -o $@ -lm
 $(B)/net_race_test: tests/net_race_test.c $(GAME_CORE) engine/sp_host.c engine/sp_net.c engine/sp_terrain.c $(HDRS) | $(B)
 	$(CC) $(WARN) $(SAN) -DSP_HEADLESS $(filter %.c,$^) -o $@ -lm
 

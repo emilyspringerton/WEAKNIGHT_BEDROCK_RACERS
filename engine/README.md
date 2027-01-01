@@ -35,4 +35,5 @@ The three never share memory, even in single player. They meet only through `SpC
 ## Not here yet
 
 Client-side prediction (your car is carried on at its last speed, so a far server will feel late), delta snapshots (one
-snapshot must fit 1200 bytes), loading models or textures, accounts, encryption. SHANKPIT itself does not use this code yet.
+snapshot must fit 1200 bytes), bit-exact simulation across machines (C libraries round `sinf` differently; replays or rollback
+would need their own), loading models or textures, accounts, encryption. SHANKPIT itself does not use this code yet.

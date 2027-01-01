@@ -4,4 +4,4 @@ cc_test(name = "engine_test", srcs = ["engine_test.c"], deps = ["//engine:core"]
 
 cc_test(name = "rally_car_test", srcs = ["rally_car_test.c"], deps = ["//racers:race"])
 
-cc_test(name = "race_test", srcs = ["race_test.c"], deps = ["//racers:race"])
+# race_test is built by the Makefile only: it compiles the game with tests/pinned_math.h in front of every file.

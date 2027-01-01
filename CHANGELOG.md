@@ -8,8 +8,10 @@
   - `racers/`: the rally car, race director, three tracks, four modes, bots, HUD, sound and menu from SHANKPIT 69cb2c9, without
     the FPS, city sim, inventory or cabinet around them. Rules are the same generated PARENA (regenerated from PARENA 2e56d66,
     byte-identical).
-  - Parity: the same bot fields finish in exactly SHANKPIT's tick counts and best laps (stadium 10933 / 54.496 s, ring 6491 /
-    16.288 s, city 12910 / 100.304 s, elimination 3176, time trial 15.808 s).
+  - Parity: the same bot fields finish in exactly SHANKPIT's tick counts and best laps (stadium 10933 / 54.496 s, ring 6195 /
+    15.904 s, city 12852 / 100.352 s, elimination 3182, time trial 15.808 s). Found on the way: contact races come out
+    differently under Ubuntu 24.04's and 26.04's `sinf`, in SHANKPIT and here alike, so the test pins its maths
+    (`tests/pinned_math.h`).
   - New: a seat is taken only after the client echoes its session token; single player needs no extra processes; cars lean with
     the ground. The scenery is painted here, since ShankPit's scene renderer stayed behind.
   - CI runs `make test` and the client zip now carries `BedrockRacers.exe` beside the old client. README rewritten to match.

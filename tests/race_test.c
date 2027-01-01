@@ -1,13 +1,13 @@
 /* race_test.c -- the port drives the same race. Every number in GOLDEN was printed by SHANKPIT's own race_director_test
  * (commit 69cb2c9): the same bots, in the same cars, on the same tracks, through its 5000-line physics header and 100-player
- * match state. Here they come out of racers/ on engine/. If one moves, the handling or the rules changed: say so on purpose. */
+ * match state, built with tests/pinned_math.h as this is. Here they come out of racers/ on engine/. If one moves, the handling or the rules changed: say so on purpose. */
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "../racers/race_director.h"
 #include "../racers/racebot_drive.h"
 
-static const struct { int ticks; unsigned int best; } GOLDEN[3] = { { 10933, 54496 }, { 6491, 16288 }, { 12910, 100304 } };
+static const struct { int ticks; unsigned int best; } GOLDEN[3] = { { 10933, 54496 }, { 6195, 15904 }, { 12852, 100352 } };
 
 static RaceDirector D;
 static RacebotState bots[RACE_MAX_CARS + 1];
@@ -76,7 +76,7 @@ int main(void) {
             else CHECK(D.r[i].status == RACE_CAR_FINISHED && D.r[i].position == 1);
         }
         printf("ELIMINATION: %d ticks, %d out\n", ticks, outs);
-        CHECK(outs == 3 && ticks == 3176);
+        CHECK(outs == 3 && ticks == 3182);
     }
     {
         int ticks = full_race(RACE_MODE_TIME_TRIAL, 1, 3, &best);

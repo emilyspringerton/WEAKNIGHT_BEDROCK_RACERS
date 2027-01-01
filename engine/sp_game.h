@@ -27,7 +27,7 @@ typedef struct {
     uint32_t buttons;            /* bits are the game's own */
 } SpCmd;
 
-/* The authoritative world. Runs on the server, at tick_ms, on a clock that only ticks move: same commands, same world. */
+/* The authoritative world. Runs on the server, at tick_ms, on a clock that only ticks move. */
 typedef struct {
     void *(*create)(const SpArgs *args, uint32_t now_ms);
     void (*destroy)(void *sim);

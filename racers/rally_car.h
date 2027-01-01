@@ -5,8 +5,9 @@
  *   - THE CLUTCH: untouched, the launch slips by itself and nothing stalls. Touch it once and the engine is its own spinning
  *     mass joined to the box by a clutch that bites, slips, locks and can kill it;
  *   - TRACTION: drive, brakes and cornering draw on one grip budget, from the surface under the car.
- * Every number is PARENA (rally_rules.prn). Internally SI, RALLY_M_PER_UNIT metres to a world unit. Deterministic: plain float
- * arithmetic in a fixed order, no clocks, no randomness, no globals. */
+ * Every number is PARENA (rally_rules.prn). Internally SI, RALLY_M_PER_UNIT metres to a world unit. Plain float arithmetic
+ * in a fixed order, no clocks, no randomness, no globals: the same build on the same machine always drives the same race. Another
+ * C library may round sinf differently (tests/pinned_math.h). */
 #ifndef RACERS_RALLY_CAR_H
 #define RACERS_RALLY_CAR_H
 #include "../engine/sp_chassis.h"
