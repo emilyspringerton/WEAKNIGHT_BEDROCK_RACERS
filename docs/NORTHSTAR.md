@@ -15,6 +15,11 @@ How the engine grows: a thing moves from a game into `engine/` when a second gam
 The next game on it decides what moves next.
 
 
+## MORE TRACKS (2027-01-01)
+
+Founder: "can we add more tracks to brr?", "tarmac ring needs to be a bit bigger without the red things". Six now. Bedrock Racers
+keeps its own track list (`racers/rules/brr_tracks.prn`), so it no longer waits for SHANKPIT to have somewhere to put one.
+
 ## SECOND GAME (2027-01-01): Warforge
 
 Founder: "make a second game battleforge 40 vs 40 big map PVP tanks and planes and helicopters like like battlefield 1942 we can

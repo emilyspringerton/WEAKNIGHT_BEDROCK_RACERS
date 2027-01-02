@@ -17,11 +17,11 @@ static int pick(const SpArgs *a, const char *key, const char *const *names, int 
 }
 static void *sim_create(const SpArgs *args, uint32_t now) {
     static const char *const modes[] = { "circuit", "elimination", "timetrial", "practice" };
-    static const char *const tracks[] = { "stadium", "ring", "city" };
+    static const char *const tracks[] = { "stadium", "ring", "city", "pass", "dust", "docks" };
     RaceDirector *d = (RaceDirector *)calloc(1, sizeof *d);
     if (!d) return NULL;
     d->quiet = sp_arg_int(args, "quiet", 0);
-    if (race_director_init(d, pick(args, "mode", modes, 4), pick(args, "track", tracks, 3), now)) return d;
+    if (race_director_init(d, pick(args, "mode", modes, 4), pick(args, "track", tracks, 6), now)) return d;
     free(d);
     return NULL;
 }

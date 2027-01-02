@@ -79,7 +79,7 @@ int race_director_init(RaceDirector *d, int mode, int track, uint32_t now) {
     memset(d, 0, sizeof *d);
     d->quiet = quiet;
     d->mode = (mode < 0 || mode >= race_mode_count()) ? RACE_MODE_CIRCUIT : mode;
-    if (!load_track(d, (track < 0 || track >= race_track_count()) ? 0 : track)) return 0;
+    if (!load_track(d, (track < 0 || track >= brr_track_count()) ? 0 : track)) return 0;
     set_phase(d, RACE_PHASE_LOBBY, now);
     return 1;
 }
@@ -302,7 +302,7 @@ void race_director_tick(RaceDirector *d, uint32_t now) {
     case RACE_PHASE_RESULTS:
         EACH(r) if (r->seated) { r->car.body.vx *= 0.95f; r->car.body.vz *= 0.95f; }
         if ((int)in_phase < race_results_ms()) break;
-        if (!load_track(d, race_next_track(d->track.id, race_track_count())) && !load_track(d, 0)) break;
+        if (!load_track(d, race_next_track(d->track.id, brr_track_count())) && !load_track(d, 0)) break;
         EACH(r) {
             Racer keep = *r;
             memset(r, 0, sizeof *r);
@@ -322,7 +322,7 @@ void race_director_pack(const RaceDirector *d, RaceState *s, uint32_t now) {
     s->mode = (uint8_t)d->mode;
     s->track = (uint8_t)d->track.id;
     s->laps = (uint8_t)(d->laps_target > 255 ? 255 : d->laps_target);
-    s->next_track = (uint8_t)race_next_track(d->track.id, race_track_count());
+    s->next_track = (uint8_t)race_next_track(d->track.id, brr_track_count());
     switch (d->phase) {
     case RACE_PHASE_LOBBY: if (d->lobby_open_ms) left = race_lobby_ms(d->mode) - (int)(now - d->lobby_open_ms); break;
     case RACE_PHASE_GRID: left = race_grid_ms() - in_phase; s->light = 4; break;

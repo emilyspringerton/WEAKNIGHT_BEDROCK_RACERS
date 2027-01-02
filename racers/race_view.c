@@ -8,6 +8,7 @@
 #include "../engine/sp_audio.h"
 #include "../engine/sp_input.h"
 #include "race_director.h"
+#include "race_paint_lands.h"
 #include "race_scenes.h"
 #include "rules/rules.h"
 
@@ -70,7 +71,7 @@ static void view_snapshot(void *vp, int player, const uint8_t *buf, int len, uin
     RaceState s;
     if (len != (int)sizeof s) return;
     memcpy(&s, buf, sizeof s);
-    if (s.car_count > RACE_MAX_CARS || s.track >= race_track_count() || s.next_track >= race_track_count() || s.mode >= race_mode_count()) return;
+    if (s.car_count > RACE_MAX_CARS || s.track >= brr_track_count() || s.next_track >= brr_track_count() || s.mode >= race_mode_count()) return;
     int seen[RACE_MAX_CARS + 1] = { 0 };
     for (int k = 0; k < s.car_count; k++) {
         const RaceCarState *r = &s.cars[k];
@@ -127,10 +128,16 @@ static int who_to_watch(const RaceView *v) {
     return lead ? lead->player : 0;
 }
 static void sky(SpCamera *c, int scene) {
-    c->sky_top = scene == RACE_SCENE_CITY ? sp_rgb(0.24f, 0.28f, 0.48f) : sp_rgb(0.25f, 0.47f, 0.78f);
-    c->sky_low = scene == RACE_SCENE_CITY ? sp_rgb(0.88f, 0.62f, 0.46f) : sp_rgb(0.74f, 0.83f, 0.90f);
-    c->fog_near = scene == RACE_SCENE_CITY ? 250.0f : 500.0f;
-    c->fog_far = scene == RACE_SCENE_CITY ? 2200.0f : 3600.0f;
+    static const struct { int scene; SpColor top, low; float near, far; } k[] = {
+        { RACE_SCENE_CITY, { 0.24f, 0.28f, 0.48f, 1 }, { 0.88f, 0.62f, 0.46f, 1 }, 250.0f, 2200.0f },
+        { RACE_SCENE_PASS, { 0.20f, 0.42f, 0.78f, 1 }, { 0.80f, 0.87f, 0.94f, 1 }, 400.0f, 3000.0f },
+        { RACE_SCENE_DUST, { 0.22f, 0.45f, 0.74f, 1 }, { 0.95f, 0.80f, 0.60f, 1 }, 420.0f, 2800.0f },
+        { RACE_SCENE_DOCKS, { 0.02f, 0.03f, 0.09f, 1 }, { 0.16f, 0.14f, 0.24f, 1 }, 220.0f, 1900.0f },
+        { 0, { 0.25f, 0.47f, 0.78f, 1 }, { 0.74f, 0.83f, 0.90f, 1 }, 500.0f, 3600.0f } };
+    int i = 0;
+    while (k[i].scene && k[i].scene != scene) i++;
+    c->sky_top = k[i].top; c->sky_low = k[i].low;
+    c->fog_near = k[i].near; c->fog_far = k[i].far;
     c->fov_deg = 62.0f;
 }
 static void view_camera(void *p, uint32_t now, SpCamera *cam) {
@@ -250,7 +257,7 @@ static void view_world(void *p, uint32_t now) {
     for (int k = 0; k < v->rs.car_count; k++) {
         const RaceCarState *r = &v->rs.cars[k];
         if (r->seated && v->car[r->player].at.live)
-            race_paint_car(&v->car[r->player].drawn, r, r->player == v->me, v->rs.phase <= RACE_PHASE_COUNTDOWN, now);
+            race_paint_car(&v->car[r->player].drawn, r, r->player == v->me, v->rs.phase <= RACE_PHASE_COUNTDOWN, race_is_night(v->trk.scene), now);
     }
 }
 static void view_hud(void *p, uint32_t now) { race_hud((const RaceView *)p, now); }
@@ -261,7 +268,7 @@ static void view_menu(void *p, const SpInput *in, uint32_t now, SpLaunch *out) {
     int dir;
     out->go = sp_menu_step(&v->menu, in, 4, &dir);
     if (v->menu.row == 0) v->mode = (v->mode + dir + race_mode_count()) % race_mode_count();
-    if (v->menu.row == 1) v->track = (v->track + dir + race_track_count()) % race_track_count();
+    if (v->menu.row == 1) v->track = (v->track + dir + brr_track_count()) % brr_track_count();
     if (v->menu.row == 2 && v->bots + dir >= 0 && v->bots + dir <= race_menu_bots_max()) v->bots += dir;
     show_track(v, v->track);                       /* the course you picked is the one going by behind the menu */
     out->bots = v->bots;

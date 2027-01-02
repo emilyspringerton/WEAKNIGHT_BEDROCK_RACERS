@@ -1,10 +1,11 @@
-/* race_scenes.c -- the three places Bedrock Racers races. Geometry and generators lifted from SHANKPIT physics.h
- * (map_geo_stadium, map_geo_racetrack, init_city_geo, init_stadium_terrain), numbers unchanged: the bots' lap times and the
- * lines people already know depend on every one of them. Box 0 of each list is the ground slab and is not a wall. */
+/* race_scenes.c -- the places Bedrock Racers shares with SHANKPIT (race_lands.c has the rest), lifted from its physics.h
+ * (map_geo_stadium, map_geo_racetrack, init_city_geo, init_stadium_terrain), numbers unchanged
+ * except the ring's: the bots' lap times and the lines people already know depend on every one of them. Box 0 of each list is the ground slab and is not a wall. */
 #include "race_scenes.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "race_lands.h"
 #include "race_track.h"
 
 static const SpBox map_geo_stadium[] = {
@@ -71,27 +72,19 @@ static const SpBox map_geo_stadium[] = {
     {-980.00, 108.00, -920.00, 52.00, 72.00, 52.00}
 };
 
+/* SHANKPIT's ring half as big again, without the four slabs it has on the racing line */
 static const SpBox map_geo_racetrack[] = {
-    /* Ground */
-    {0.00, -2.00, 0.00, 420.00, 4.00, 420.00},
-
-    /* Outer boundary wall */
-    {0.00, 4.00, 200.00, 400.00, 12.00, 4.00},
-    {0.00, 4.00, -200.00, 400.00, 12.00, 4.00},
-    {200.00, 4.00, 0.00, 4.00, 12.00, 400.00},
-    {-200.00, 4.00, 0.00, 4.00, 12.00, 400.00},
-
-    /* Inner boundary wall (blocks the infield) */
-    {0.00, 4.00, 70.00, 140.00, 12.00, 4.00},
-    {0.00, 4.00, -70.00, 140.00, 12.00, 4.00},
-    {70.00, 4.00, 0.00, 4.00, 12.00, 140.00},
-    {-70.00, 4.00, 0.00, 4.00, 12.00, 140.00},
-
-    /* Curbs near the diagonal checkpoints, for visual/collision flavor */
-    {106.00, 0.50, 106.00, 12.00, 1.00, 12.00},
-    {-106.00, 0.50, 106.00, 12.00, 1.00, 12.00},
-    {-106.00, 0.50, -106.00, 12.00, 1.00, 12.00},
-    {106.00, 0.50, -106.00, 12.00, 1.00, 12.00}
+    {0.00, -2.00, 0.00, 620.00, 4.00, 620.00},
+    /* outer wall */
+    {0.00, 4.00, 292.00, 588.00, 12.00, 4.00},
+    {0.00, 4.00, -292.00, 588.00, 12.00, 4.00},
+    {292.00, 4.00, 0.00, 4.00, 12.00, 588.00},
+    {-292.00, 4.00, 0.00, 4.00, 12.00, 588.00},
+    /* inner wall, round the infield */
+    {0.00, 4.00, 110.00, 220.00, 12.00, 4.00},
+    {0.00, 4.00, -110.00, 220.00, 12.00, 4.00},
+    {110.00, 4.00, 0.00, 4.00, 12.00, 220.00},
+    {-110.00, 4.00, 0.00, 4.00, 12.00, 220.00}
 };
 
 /* ---- the city: a district grid of towers with alleys, ramps and ruins, a raised ring road, hydrants at the kerbs ---- */
@@ -434,6 +427,6 @@ int race_scene_load(SpWorld *w, int scene) {
         w->box_count = map_geo_city_count - 1;
         return 1;
     }
-    return 0;
+    return race_land_load(w, scene);
 }
 void race_scene_free(SpWorld *w) { sp_terrain_free(&w->terrain); memset(w, 0, sizeof *w); }

@@ -10,6 +10,7 @@ typedef struct {
     float floor_y;               /* the ground where there is no terrain, and the lowest it can be where there is */
     const SpBox *boxes;          /* the game's own array */
     int box_count;
+    float launch;                /* 0..1: how much of its climbing speed a body on wheels keeps when the ground drops away */
 } SpWorld;
 
 /* the bare ground, boxes not counted */

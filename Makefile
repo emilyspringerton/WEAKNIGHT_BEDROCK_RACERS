@@ -8,8 +8,8 @@ B       := bin
 ENGINE_CORE := engine/sp_main.c engine/sp_host.c engine/sp_net.c engine/sp_terrain.c
 ENGINE_VIEW := engine/sp_client.c engine/sp_draw.c engine/sp_audio.c engine/sp_menu.c
 RULES       := $(wildcard racers/rules/*.c)
-GAME_CORE   := racers/racers.c racers/race_director.c racers/rally_car.c racers/race_scenes.c $(RULES)
-GAME_VIEW   := racers/race_view.c racers/race_hud.c racers/race_paint.c
+GAME_CORE   := racers/racers.c racers/race_director.c racers/rally_car.c racers/race_scenes.c racers/race_lands.c $(RULES)
+GAME_VIEW   := racers/race_view.c racers/race_hud.c racers/race_paint.c racers/race_paint_lands.c
 WF_CORE     := warforge/warforge.c warforge/wf_sim.c warforge/wf_vehicles.c warforge/wf_map.c warforge/wf_wire.c warforge/wf_bot.c warforge/rules/wf_rules.c
 WF_VIEW     := warforge/wf_view.c warforge/wf_hud.c warforge/wf_paint.c
 HDRS        := $(wildcard engine/*.h racers/*.h racers/rules/*.h warforge/*.h warforge/rules/*.h)
@@ -52,7 +52,7 @@ $(B)/engine_test: tests/engine_test.c engine/sp_host.c engine/sp_net.c $(HDRS) |
 	$(CC) $(WARN) $(SAN) $(filter %.c,$^) -o $@ -lm
 $(B)/rally_car_test: tests/rally_car_test.c racers/rally_car.c racers/rules/rally_rules.c engine/sp_terrain.c $(HDRS) | $(B)
 	$(CC) $(WARN) $(SAN) $(filter %.c,$^) -o $@ -lm
-$(B)/race_test: tests/race_test.c racers/race_director.c racers/rally_car.c racers/race_scenes.c $(RULES) engine/sp_terrain.c tests/pinned_math.h $(HDRS) | $(B)
+$(B)/race_test: tests/race_test.c racers/race_director.c racers/rally_car.c racers/race_scenes.c racers/race_lands.c $(RULES) engine/sp_terrain.c tests/pinned_math.h $(HDRS) | $(B)
 	$(CC) $(WARN) $(SAN) -include tests/pinned_math.h $(filter %.c,$^) -o $@ -lm
 $(B)/net_race_test: tests/net_race_test.c $(GAME_CORE) engine/sp_host.c engine/sp_net.c engine/sp_terrain.c $(HDRS) | $(B)
 	$(CC) $(WARN) $(SAN) -DSP_HEADLESS $(filter %.c,$^) -o $@ -lm

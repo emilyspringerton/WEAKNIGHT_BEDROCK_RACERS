@@ -1,0 +1,113 @@
+;; racers/rules/brr_tracks.prn -- BEDROCK RACERS' own list of tracks, as a PARENA mod, and the ones only it has.
+;;
+;; Founder real-time, 2027-01-01: "can we add more tracks to brr?" and "tarmac ring needs to be a bit bigger without the red
+;; things". SHANKPIT races on PARENA/stdlib/shankpit/race_tracks.prn and has no scenery for anything else, so that file stays as
+;; it is: brr-track-shared says which of this game's tracks still come from it, and the rest are here.
+;;
+;;   0 STADIUM DIRT -- shared (0)
+;;   1 TARMAC RING  -- scene 8: the walled ring, half as big again as SHANKPIT's, with nothing lying on the racing line.
+;;   2 CITY CIRCUIT -- shared (2)
+;;   3 EAGLE PASS   -- scene 100: a mountain road. Up from the valley through two hairpins, an unpaved traverse over the
+;;                     summit, and a fast way down. Narrow; tarmac with a gravel verge.
+;;   4 DUST BOWL    -- scene 101: wide desert sweepers, flat out most of the way, with jumps on the straights. Sand beside it.
+;;   5 NIGHT DOCKS  -- scene 102: square corners between stacks of containers, and one long straight down the quay. Tarmac.
+;;
+;; A track is a closed loop of control points driven in order, the line at point 0 facing point 1. brr-track-smooth is how many
+;; pieces the C cuts each gap into, along a curve through the points (1 = straight lines, as in the shared file). Heights are the
+;; road's own; the land is built round it. Units are SHANKPIT's (I32), lap positions are permille, surfaces are rally_rules.prn's
+;; (0 tarmac 1 dirt 2 gravel 3 grass 4 sand). `make rules` regenerates brr_tracks.c and rules.h.
+(module racers/brr-tracks)
+(export brr-pick8 brr-track-count brr-track-shared brr-track-scene brr-track-point-count brr-track-x brr-track-z brr-track-y brr-track-smooth
+        brr-track-half-width brr-track-laps brr-track-surface brr-track-offtrack-dist brr-track-launch-permille
+        brr-bot-corner-kmh2 brr-bot-brake-kmh2 brr-jump-count brr-jump-at brr-jump-height brr-jump-run brr-jump-drop)
+
+(defn brr-pick8 [(i : I32) (a : I32) (b : I32) (c : I32) (d : I32) (e : I32) (f : I32) (g : I32) (h : I32)] : I32
+  (if (= i 0) a (if (= i 1) b (if (= i 2) c (if (= i 3) d (if (= i 4) e (if (= i 5) f (if (= i 6) g h))))))))
+
+(defn brr-track-count [] : I32 6)
+(defn brr-track-shared [(track : I32)] : I32 (if (= track 0) 0 (if (= track 2) 2 -1)))       ;; -1 = one of ours
+
+(defn brr-track-scene [(track : I32)] : I32 (if (= track 1) 8 (+ 97 track)))
+(defn brr-track-point-count [(track : I32)] : I32 (if (= track 1) 13 (if (= track 3) 24 (if (= track 4) 18 25))))
+(defn brr-track-smooth [(track : I32)] : I32 (if (or (= track 3) (= track 4)) 6 1))
+(defn brr-track-half-width [(track : I32)] : I32 (if (= track 1) 54 (if (= track 4) 56 30)))
+(defn brr-track-laps [(track : I32)] : I32 (if (= track 1) 5 (if (= track 5) 3 2)))
+;; how far off the line counts as lost
+(defn brr-track-offtrack-dist [(track : I32)] : I32 (if (= track 1) 190 (if (= track 3) 105 (if (= track 4) 220 90))))
+
+;; ---- TARMAC RING ----
+(defn brr-ring-x [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 220 220 183 95 -95 -183 -220 -220)
+    (brr-pick8 (- i 8) -183 -95 95 183 220 0 0 0)))
+(defn brr-ring-z [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 0 95 183 220 220 183 95 -95)
+    (brr-pick8 (- i 8) -183 -220 -220 -183 -95 0 0 0)))
+
+;; ---- EAGLE PASS ----
+(defn brr-pass-x [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i -200 200 600 860 760 400 40 -180)
+    (if (< i 16) (brr-pick8 (- i 8) 0 380 700 880 700 340 0 -360)
+      (brr-pick8 (- i 16) -700 -880 -720 -540 -660 -880 -840 -560))))
+(defn brr-pass-z [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 820 820 780 560 330 300 360 230)
+    (if (< i 16) (brr-pick8 (- i 8) 60 50 30 -140 -300 -310 -420 -560)
+      (brr-pick8 (- i 16) -480 -200 40 200 420 560 780 820))))
+(defn brr-pass-y [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 10 10 18 34 46 66 86 98)
+    (if (< i 16) (brr-pick8 (- i 8) 108 126 142 154 164 176 182 172)
+      (brr-pick8 (- i 16) 152 133 115 102 86 67 47 21))))
+
+;; ---- DUST BOWL ----
+(defn brr-dust-x [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i -900 -900 -780 -440 -40 240 540 860)
+    (if (< i 16) (brr-pick8 (- i 8) 980 860 500 140 -160 -420 -440 -620)
+      (brr-pick8 (- i 16) -840 -900 0 0 0 0 0 0))))
+(defn brr-dust-z [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 0 -400 -740 -860 -760 -480 -340 -420)
+    (if (< i 16) (brr-pick8 (- i 8) -100 280 480 380 120 240 600 820)
+      (brr-pick8 (- i 16) 720 400 0 0 0 0 0 0))))
+(defn brr-dust-y [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 14 14 26 34 30 20 28 40)
+    (if (< i 16) (brr-pick8 (- i 8) 34 20 14 24 36 30 16 12)
+      (brr-pick8 (- i 16) 16 16 0 0 0 0 0 0))))
+
+;; ---- NIGHT DOCKS ---- (flat)
+(defn brr-docks-x [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i -300 440 500 500 440 160 100 100)
+    (if (< i 16) (brr-pick8 (- i 8) 160 440 500 500 440 -440 -500 -500)
+      (if (< i 24) (brr-pick8 (- i 16) -440 -220 -160 -160 -220 -440 -500 -500) -440))))
+(defn brr-docks-z [(i : I32)] : I32
+  (if (< i 8) (brr-pick8 i 500 500 440 200 140 140 80 -100)
+    (if (< i 16) (brr-pick8 (- i 8) -160 -160 -220 -440 -500 -500 -440 -100)
+      (if (< i 24) (brr-pick8 (- i 16) -40 -40 20 200 260 260 320 440) 500))))
+
+(defn brr-track-x [(track : I32) (i : I32)] : I32
+  (if (= track 1) (brr-ring-x i) (if (= track 3) (brr-pass-x i) (if (= track 4) (brr-dust-x i) (brr-docks-x i)))))
+(defn brr-track-z [(track : I32) (i : I32)] : I32
+  (if (= track 1) (brr-ring-z i) (if (= track 3) (brr-pass-z i) (if (= track 4) (brr-dust-z i) (brr-docks-z i)))))
+(defn brr-track-y [(track : I32) (i : I32)] : I32
+  (if (= track 3) (brr-pass-y i) (if (= track 4) (brr-dust-y i) 0)))
+
+;; the ground `dist` units off the line, at this permille of the lap: the pass is unpaved over the summit
+(defn brr-track-surface [(track : I32) (at : I32) (dist : I32)] : I32
+  (if (= track 3)
+    (if (<= dist 30) (if (and (>= at 500) (< at 640)) 2 0) (if (<= dist 44) 2 3))
+    (if (= track 4) (if (<= dist 56) 1 4) 0)))
+
+;; the bots on our curved tracks. racebot_rules.prn judges a corner by its angle alone, which suits square ones; here they go by
+;; how tight it is. Speeds are squared (km/h x km/h) so that braking is a straight line: what a corner of `radius` units allows
+;; on this grip for this driver, and how much more is fine `ahead` units before it.
+(defn brr-bot-corner-kmh2 [(radius : I32) (grip_pm : I32) (skill_pm : I32)] : I32
+  (/ (* (/ (* (if (> radius 900) 900 radius) grip_pm) 1000) (/ (* skill_pm 62) 100)) 10))
+(defn brr-bot-brake-kmh2 [(ahead : I32) (grip_pm : I32)] : I32 (/ (* (* ahead 78) grip_pm) 1000))
+
+;; how much of its climbing (or falling) speed a car keeps when the ground changes under it, permille. SHANKPIT's is none: a car
+;; leaves a crest level. The pass and the bowl keep it, so a ramp throws a car and a steep descent holds it on its wheels.
+(defn brr-track-launch-permille [(track : I32)] : I32 (if (or (= track 3) (= track 4)) 1000 0))
+
+;; jumps: the road rises brr-jump-height over the brr-jump-run units before the lip and is back down brr-jump-drop after it
+(defn brr-jump-count [(track : I32)] : I32 (if (= track 4) 4 0))
+(defn brr-jump-at [(i : I32)] : I32 (brr-pick8 i 45 290 655 940 0 0 0 0))
+(defn brr-jump-height [(i : I32)] : I32 (brr-pick8 i 26 18 20 26 0 0 0 0))
+(defn brr-jump-run [] : I32 84)
+(defn brr-jump-drop [] : I32 30)

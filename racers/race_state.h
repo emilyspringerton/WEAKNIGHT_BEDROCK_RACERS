@@ -4,7 +4,7 @@
 #define RACERS_RACE_STATE_H
 #include <stdint.h>
 
-#define RACE_VERSION 2
+#define RACE_VERSION 3      /* 3: six tracks, and a bigger ring; an older client has nowhere to show them */
 #define RACE_MAX_CARS 8
 
 enum { RACE_PHASE_LOBBY, RACE_PHASE_GRID, RACE_PHASE_COUNTDOWN, RACE_PHASE_RACING, RACE_PHASE_RESULTS };

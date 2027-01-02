@@ -23,9 +23,11 @@ Start here; most of what follows describes the earlier prototype in `apps/` and 
 - `engine/` is the ShankPit engine's first cut and must not know what game it runs. `racers/` and `warforge/` are games and must
   not touch SDL, GL, sockets or each other. `scripts/check_seam.sh` enforces both. Read `engine/README.md` before moving anything across.
 - `make test` before every commit. `tests/race_test.c` pins lap times to SHANKPIT's tick for tick; a change that moves them is
-  a handling change and needs to say so.
+  a handling change and needs to say so. Only the stadium and the city are pinned; the other tracks are this game's own.
 - Rules are PARENA: edit `PARENA/stdlib/shankpit/{rally_rules,race_rules,race_tracks,racebot_rules,rally_audio_rules}.prn`, then
-  `make rules`. SHANKPIT generates from the same files. Never edit `racers/rules/`. Warforge's rules are in this repo:
+  `make rules`. SHANKPIT generates from the same files. Never edit what is generated in `racers/rules/`.
+  Tracks are the exception: `racers/rules/brr_tracks.prn` is the game's track list and is edited here (SHANKPIT has no scenery
+  for them). A new one needs a scene in `race_lands.c`, a look in `race_paint_lands.c`, a name in `race_track.h`. Warforge's rules are in this repo:
   `warforge/rules/wf_rules.prn`; the `.c` and `.h` beside it are generated.
 - Warforge (40 on 40, founder 2027-01-01, first called Battleforge) shares this repo while the engine is being worked out. If a
   packet's layout changes, change `WF_VERSION`/`RACE_VERSION`. `bin/warforge --play --bots 79 --demo 4` shows a bot's war.

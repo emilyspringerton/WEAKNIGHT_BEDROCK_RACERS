@@ -97,6 +97,11 @@ static inline void sp_chassis_settle(const SpChassis *c, const SpWorld *w, SpBod
     if (b->y <= support_y + 0.15f) {
         b->y = support_y;
         b->vy = 0.0f;
+        if (w->launch > 0.0f) {          /* it goes on up (or down) the slope it is on: thrown by a ramp, held on a descent */
+            float r = -b->yaw * (3.14159265358979323846f / 180.0f), fx = sinf(r), fz = -cosf(r);
+            float climb = (front - rear) / c->wheelbase * (b->vx * fx + b->vz * fz) + (right - left) / c->track_width * (b->vz * fx - b->vx * fz);
+            b->vy = w->launch * (climb > 1.0f ? 1.0f : (climb < -1.0f ? -1.0f : climb));
+        }
         b->grounded = 1;
         b->pitch += (pitch - b->pitch) * 0.35f;
         b->roll += (roll - b->roll) * 0.35f;

@@ -137,4 +137,37 @@ int rally_audio_beep_ms(int light);
 int rally_audio_finish_hz(int i);
 int rally_audio_finish_ms(int i);
 
+/* brr_tracks.prn */
+int brr_pick8(int i, int a, int b, int c, int d, int e, int f, int g, int h);
+int brr_track_count(void);
+int brr_track_shared(int track);
+int brr_track_scene(int track);
+int brr_track_point_count(int track);
+int brr_track_smooth(int track);
+int brr_track_half_width(int track);
+int brr_track_laps(int track);
+int brr_track_offtrack_dist(int track);
+int brr_ring_x(int i);
+int brr_ring_z(int i);
+int brr_pass_x(int i);
+int brr_pass_z(int i);
+int brr_pass_y(int i);
+int brr_dust_x(int i);
+int brr_dust_z(int i);
+int brr_dust_y(int i);
+int brr_docks_x(int i);
+int brr_docks_z(int i);
+int brr_track_x(int track, int i);
+int brr_track_z(int track, int i);
+int brr_track_y(int track, int i);
+int brr_track_surface(int track, int at, int dist);
+int brr_bot_corner_kmh2(int radius, int grip_pm, int skill_pm);
+int brr_bot_brake_kmh2(int ahead, int grip_pm);
+int brr_track_launch_permille(int track);
+int brr_jump_count(int track);
+int brr_jump_at(int i);
+int brr_jump_height(int i);
+int brr_jump_run(void);
+int brr_jump_drop(void);
+
 #endif

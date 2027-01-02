@@ -2,7 +2,7 @@
 
 Two games on the **ShankPit engine** (`engine/`), in one repo while the engine is being worked out:
 
-- **Bedrock Racers** (`racers/`): rally racing for up to eight on three tracks, in cars with real gearboxes. ShankPit's Bedrock
+- **Bedrock Racers** (`racers/`): rally racing for up to eight on six tracks, in cars with real gearboxes. ShankPit's Bedrock
   Racers mode on its own.
 - **Warforge** (`warforge/`): 40 on 40, five flags, 2.4 km of hills and river, with infantry, jeeps, tanks, planes and
   helicopters. In the spirit of Battlefield 1942.
@@ -50,7 +50,16 @@ bin/warforge join HOST
 | Clutch (touch it and the car can stall) | C | right stick back, or X |
 | Back on the track | R | Y |
 
-**Modes:** circuit, elimination, time trial, practice. **Tracks:** stadium dirt, tarmac ring, city circuit.
+**Modes:** circuit, elimination, time trial, practice. **Tracks** (`--track`):
+
+| | |
+|---|---|
+| `stadium` Stadium Dirt | ShankPit's dirt loop |
+| `ring` Tarmac Ring | flat walled ring, half as big again as ShankPit's and nothing on the racing line |
+| `city` City Circuit | ShankPit's city streets |
+| `pass` Eagle Pass | up a mountain through two hairpins, gravel over the snowy top, and a fast way down |
+| `dust` Dust Bowl | wide desert sweepers with four jumps |
+| `docks` Night Docks | square corners between container stacks, then the length of the quay, in the dark |
 
 ```bash
 bin/racers_server serve --track stadium --mode circuit --bots 5     # a server on UDP 6977
@@ -63,11 +72,13 @@ bin/racers_server bots HOST --count 3                               # bots, from
 - `engine/` runs a game and does not know which. Its contract is one header, `engine/sp_game.h`; see `engine/README.md`.
 - `racers/` and `warforge/` are the games: rules, world, bots, view. They never touch SDL, GL, a socket, or each other.
 - `racers/rules/` and `warforge/rules/` are every decision (grip, gears, damage, tickets, how good the bots are), generated from
-  PARENA by `make rules`. Change the `.prn`: `PARENA/stdlib/shankpit/` for the racers, `warforge/rules/wf_rules.prn` for the war.
+  PARENA by `make rules`. Change the `.prn`: `PARENA/stdlib/shankpit/` for the racers, `racers/rules/brr_tracks.prn` for their
+  tracks, `warforge/rules/wf_rules.prn` for the war.
 
 ## What is proven and what is not
 
-- `tests/race_test.c` holds the same bots in the same cars to ShankPit's own results, tick for tick.
+- `tests/race_test.c` holds the same bots in the same cars to ShankPit's own results, tick for tick, on the two
+  tracks that are still the same road in both, and has six bots finish a race on each of the others without being put back.
 - `tests/warforge_test.c` drives a tank, a plane and a helicopter, takes a flag, ends a round, feeds the client 60,000 damaged
   packets, and runs eighty bots for three minutes over real sockets, all under ASan and UBSan.
 - Run by machine: Linux clients and servers, the Windows clients under Wine, keyboard (and, in Warforge, mouse) from the menu

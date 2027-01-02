@@ -1,5 +1,17 @@
 ## 2027-01-01
 
+- **Bedrock Racers: three new tracks and a bigger ring.** Founder: "can we add more tracks to brr?", "tarmac ring needs to be a
+  bit bigger without the red things".
+  - Eagle Pass (a mountain road, tarmac with gravel over the summit), Dust Bowl (desert, four jumps), Night Docks (containers,
+    after dark, headlights). `--track pass|dust|docks`, in the menu, and in the rotation after the city.
+  - Tarmac Ring is two thirds longer, a lap of about 20 s instead of 16. The red slabs on the racing line and the posts in the
+    road are gone; the barriers are blue and white.
+  - `racers/rules/brr_tracks.prn` is the game's own track list; the stadium and the city still come from the PARENA file SHANKPIT
+    shares, which is unchanged, and still match SHANKPIT tick for tick. The ring no longer does, so elimination and time trial
+    are now checked for their results rather than against SHANKPIT's tick counts.
+  - `SpWorld.launch` (engine): a body on wheels can keep its climbing speed, so ramps throw a car and descents hold it. Off
+    unless a place asks; only the pass and the bowl do. Bots on the curved tracks brake for how tight a bend is.
+  - `RACE_VERSION 3`: older clients cannot join, having nowhere to show the new tracks.
 - **Warforge: a second game on the engine, 40 on 40.** Founder: "make a second game battleforge 40 vs 40 big map PVP tanks and
   planes and helicopters like like battlefield 1942 we can keep it in the same repo while we work"; renamed the same day:
   "battlefore is already a thing i guess we call it WARFORGE".

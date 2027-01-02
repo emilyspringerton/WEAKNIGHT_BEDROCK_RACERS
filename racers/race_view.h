@@ -45,5 +45,5 @@ const RaceCarState *race_view_mine(const RaceView *v);
 const char *race_mode_blurb(int mode);
 void race_hud(const RaceView *v, uint32_t now);
 void race_paint_scene(const SpWorld *w, const RaceTrack *t);
-void race_paint_car(const CarPose *p, const RaceCarState *row, int mine, int marker, uint32_t now);
+void race_paint_car(const CarPose *p, const RaceCarState *row, int mine, int marker, int night, uint32_t now);
 #endif
